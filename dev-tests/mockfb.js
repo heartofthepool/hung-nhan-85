@@ -12,14 +12,18 @@ window.FIREBASE_CONFIG={projectId:'mock'};
     onSnapshot:function(a,b,c){ var cb=typeof a==='function'?a:b; var l={col:col,min:min,cb:cb}; L.push(l);
       window.__fbBackend({op:'list',col:col}).then(function(rows){ var ch=rows.filter(function(r){return min==null||r.data.createdAt>=min;}).map(function(r){return {type:'added',doc:docObj(r.id,r.data)};}); cb(snapOf(col,ch)); }); return function(){ L.splice(L.indexOf(l),1); }; },
     get:function(){ return window.__fbBackend({op:'list',col:col}).then(function(rows){ var ch=rows.filter(function(r){return min==null||r.data.createdAt>=min;}).map(function(r){return {type:'added',doc:docObj(r.id,r.data)};}); return snapOf(col,ch); }); } }; }
-  function ref(col,id){ return {_col:col,_id:id,
+  function ref(col,id){ return {_col:col,_id:id,get:function(){ return window.__fbBackend({op:'get',col:col,id:id}).then(function(d){ return docObj(id,d); }); },
     onSnapshot:function(cb){ var l={col:col,docId:id,cb:cb}; L.push(l); window.__fbBackend({op:'get',col:col,id:id}).then(function(d){ cb(docObj(id,d)); }); return function(){}; } }; }
   var db={enablePersistence:function(){return Promise.resolve();},
     collection:function(col){ return {doc:function(id){return ref(col,id);},where:function(f,op,v){return query(col,v);}}; },
     batch:function(){ var ops=[]; return {set:function(r,d){ops.push({op:'set',col:r._col,id:r._id,data:JSON.parse(JSON.stringify(d))});},delete:function(r){ops.push({op:'del',col:r._col,id:r._id});},commit:function(){ return window.__fbBackend({op:'batch',ops:ops}); }}; }};
+  function acct(e,p){ return window.__fbBackend({op:'get',col:'accts',id:e}).catch(function(){}).then(function(d){ if(!d||d.p!==p) throw {code:'auth/invalid-credential'}; }); }
+  function acctOp(o){ return window.__fbBackend({op:'batch',ops:[o]}); }
+  var sec={currentUser:null,createUserWithEmailAndPassword:function(e,p){ return acctOp({op:'set',col:'accts',id:e,data:{p:p}}); },signOut:function(){ return Promise.resolve(); },
+    signInWithEmailAndPassword:function(e,p){ return acct(e,p).then(function(){ sec.currentUser={delete:function(){ return acctOp({op:'del',col:'accts',id:e}); }}; }); }};
   var user=JSON.parse(localStorage.getItem('mockUser')||'null'), authCbs=[];
   var auth={get currentUser(){return user;},onAuthStateChanged:function(cb){authCbs.push(cb); setTimeout(function(){cb(user);},10);},
-    signInWithEmailAndPassword:function(e,p){ if(p!=='quan123') return Promise.reject({code:'auth/invalid-credential'}); user={email:e}; localStorage.setItem('mockUser',JSON.stringify(user)); authCbs.forEach(function(cb){cb(user);}); return Promise.resolve(); },
+    signInWithEmailAndPassword:function(e,p){ if(p!=='quan123') return acct(e,p).then(function(){ user={email:e}; localStorage.setItem('mockUser',JSON.stringify(user)); authCbs.forEach(function(cb){cb(user);}); }); user={email:e}; localStorage.setItem('mockUser',JSON.stringify(user)); authCbs.forEach(function(cb){cb(user);}); return Promise.resolve(); },
     signOut:function(){ user=null; localStorage.removeItem('mockUser'); authCbs.forEach(function(cb){cb(null);}); return Promise.resolve(); }};
-  window.firebase={initializeApp:function(){},firestore:function(){return db;},auth:function(){return auth;}};
+  window.firebase={initializeApp:function(c,n){ return n?{auth:function(){return sec;}}:null; },app:function(){ throw 1; },firestore:function(){return db;},auth:function(){return auth;}};
 })();

@@ -6,3 +6,5 @@
 
 The Developer of the ASR models is Alpha Cephei Inc (https://alphacephei.com/e).
 Copyright 2019 Alpha Cephei Inc. All Rights Reserved.
+
+- **qrcode-generator 2.0.4** (`qrcode.js`) — MIT, Kazuhiko Arase — vẽ mã QR cho link nhân viên.

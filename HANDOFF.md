@@ -154,7 +154,7 @@ Topping (giá mẫu): Chả tròn 10k, Chả dài 10k, Chả 10k, Cá rô 10k, C
 - Commit message kết thúc bằng dòng `Co-Authored-By` theo hướng dẫn hệ thống.
 - Chạy test: `cd dev-tests && node sync-2-ipad.test.js` (cần Playwright có sẵn trong môi trường).
 
-## 12. Cập nhật 24/12/2026 (phiên bản 24/12 15:00)
+## 12. Cập nhật 24/12/2026 (phiên bản 24/12 15:15)
 
 - **Không mất chữ:** chờ im 1,2–1,5s mới chốt; nói tiếp thì cập nhật chính đơn vừa lên (`reviseLast`); thả nút thì đợi chữ cuối tối đa 3s; phiên nghe bị ngắt thì nối tiếp (`ptt.acc`).
 - **Nguyên văn:** chữ hiện ra không còn bị sửa; đơn lưu `said` (câu gốc) và `miss` (cụm từ chưa hiểu, gạch chân đỏ trên thẻ).
@@ -164,3 +164,4 @@ Topping (giá mẫu): Chả tròn 10k, Chả dài 10k, Chả 10k, Cá rô 10k, C
 - **Soniox trong app chính** (`SX`, `SxSession`): chỉ nghe khi giữ nút; khóa ở localStorage `hn85_soniox_key` từng máy (Quản trị → Cài đặt); có khóa thì `auto` = Soniox. Nhãn `#engTag` trên nút nói; đơn lưu `eng`. Lỗi mạng → tạm dùng trình duyệt 1 phút, lỗi khóa/hết tiền → 10 phút.
 - **Khóa Soniox dùng chung:** Firestore `config/soniox` `{key}`; dán 1 lần ở Quản trị → Cài đặt, máy đã đăng nhập tự nhận (`FB.saveSx`, `applyEngine`). Repo công khai → không bao giờ commit khóa. Cần tắt đăng ký tài khoản mới trong Firebase Authentication, vì rules chỉ kiểm tra `request.auth != null`.
 - **Mạng yếu:** gửi 16kHz, nối sẵn (`SX.tick`, keepalive 20s), tự nối lại và gửi lại toàn bộ câu tối đa 3 lần (`SxSession`). **Vốn từ:** thêm đơn vị + đồ uống ("lon pepsi"), `fixUnit` sửa "ông pepsi" → lon.
+- **Link/QR nhân viên** (Quản trị → Cài đặt → Máy nhân viên): `#nv=` chứa tài khoản riêng `nv-…@hungnhan85.app`, lưu ở `config/staff`. Mở là vào thẳng bán hàng (`useStaffLink`). "Hủy link cũ" tạo tài khoản mới và xóa tài khoản cũ. Tạo link cần Firebase đang cho phép tạo tài khoản. Test: `staff-link.test.js`.

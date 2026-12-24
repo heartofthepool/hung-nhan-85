@@ -422,6 +422,7 @@ table.ov tr.sub td:first-child{padding-left:28px;color:#b8c0cc}
 .engtag:empty{display:none}.engtag.sx{background:#12633a;color:#fff}.engtag.warn{background:#a32d33;color:#fff}
 .ptt.listening .engtag:not(.sx):not(.warn){background:#3a4658;color:#fff}
 .engtag.in{position:static;display:inline-block;font-size:10px;padding:3px 6px;font-style:normal;vertical-align:1px;background:#d5dbe5;color:#33404f}.engtag.in.sx{background:#12633a;color:#fff}
+.qr{width:min(260px,70vw);margin:0 auto 10px;background:#fff;border-radius:12px;padding:6px}.qr svg{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
@@ -687,7 +688,7 @@ var FB={on:!!FIREBASE_CONFIG,ready:false,db:null,auth:null,synced:{},cfgJSON:nul
           self.silentTried=true;
           self.auth.signInWithEmailAndPassword(acc.e,acc.p).catch(function(er){
             if(er && (er.code==='auth/network-request-failed' || er.code==='auth/internal-error')){ clearTimeout(t); afterReady(); toast('Chưa có mạng — vẫn bán bình thường, có mạng sẽ tự đồng bộ'); self.retryLater(acc); }
-            else { forgetAcc(); clearTimeout(t); fbScreen('login'); }
+            else { forgetAcc(); clearTimeout(t); fbScreen('login'); if(staffLink) $('#fbErr').textContent='Link nhân viên đã bị thay — xin chủ quán link mới.'; }
           });
           return;
         }
@@ -757,6 +758,47 @@ var FB={on:!!FIREBASE_CONFIG,ready:false,db:null,auth:null,synced:{},cfgJSON:nul
 };
 function savedAcc(){ try{ var x=localStorage.getItem('hn85_acc'); return x?JSON.parse(decodeURIComponent(escape(atob(x)))):null; }catch(e){ return null; } }
 function saveAcc(e,p){ try{ localStorage.setItem('hn85_acc',btoa(unescape(encodeURIComponent(JSON.stringify({e:e,p:p}))))); }catch(er){} }
+/* ---- LINK NHÂN VIÊN: mở link/quét QR một lần là vào thẳng màn bán hàng, không phải nhập tài khoản.
+   Link chứa một tài khoản riêng cho nhân viên (không phải tài khoản chủ quán), nằm sau dấu # nên không gửi lên máy chủ web.
+   Thông tin lưu ở Firestore config/staff; tạo link mới = xóa tài khoản cũ. ---- */
+function staffHash(o){ return '#nv='+btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function readStaffHash(){ var m=/^#nv=([A-Za-z0-9_-]+)$/.exec(location.hash||''); if(!m) return null;
+  try{ var o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))))); return o&&typeof o.e==='string'&&typeof o.p==='string'?o:null; }catch(e){ return null; } }
+var staffLink=null;
+function useStaffLink(){
+  var o=staffLink=readStaffHash(); if(!o||!FB.on) return; var a=savedAcc();
+  if(!a || /^nv-/.test(a.e)) saveAcc(o.e,o.p);                    // máy chủ quán đang đăng nhập thì giữ nguyên
+  if(o.b && branchById(o.b) && !S.settings.kiosk){ S.deviceBranch=o.b; S.settings.kiosk=o.b; }
+}
+window.addEventListener('hashchange',function(){ if(readStaffHash()) location.reload(); });
+function rnd(n){ var a=new Uint8Array(n), c='abcdefghijkmnpqrstuvwxyz23456789'; crypto.getRandomValues(a); return Array.prototype.map.call(a,function(x){ return c[x%32]; }).join(''); }
+function staffApp(){ try{ return firebase.app('nv'); }catch(e){ return firebase.initializeApp(FIREBASE_CONFIG,'nv'); } } // app phụ: tạo/xóa tài khoản mà không làm máy này bị đăng xuất
+function staffAcc(fresh){
+  var ref=FB.db.collection('config').doc('staff');
+  return ref.get().then(function(d){
+    var old=d.exists&&d.data().e?d.data():null; if(old && !fresh) return {e:old.e,p:old.p};
+    var n={e:'nv-'+rnd(10)+'@hungnhan85.app',p:rnd(24)}, au=staffApp().auth();
+    return au.createUserWithEmailAndPassword(n.e,n.p).then(function(){ var b=FB.db.batch(); b.set(ref,{e:n.e,p:n.p,updatedAt:Date.now()}); return b.commit(); }).then(function(){
+      if(!old) return au.signOut();
+      return au.signInWithEmailAndPassword(old.e,old.p).then(function(){ return au.currentUser.delete(); }).catch(function(){ toast('Link cũ có thể vẫn dùng được — xóa tài khoản '+old.e+' trong Firebase','err'); });
+    }).then(function(){ return n; });
+  });
+}
+function loadQR(){ return new Promise(function(res){ if(window.qrcode){ res(true); return; } var sc=document.createElement('script'); sc.src='qrcode.js'; sc.onload=function(){ res(!!window.qrcode); }; sc.onerror=function(){ res(false); }; document.head.appendChild(sc); }); }
+function staffDialog(bid,fresh){
+  if(!FB.on||!FB.ready){ toast('Cần kết nối dữ liệu quán mới tạo được link','err'); return; }
+  var br=branchById(bid); toast('Đang tạo link…');
+  Promise.all([staffAcc(fresh),loadQR()]).then(function(r){
+    var url=location.origin+location.pathname+staffHash({e:r[0].e,p:r[0].p,b:bid}), svg='';
+    if(r[1]) try{ var q=qrcode(0,'M'); q.addData(url); q.make(); svg='<div class="qr">'+q.createSvgTag({cellSize:4,margin:8,scalable:true})+'</div>'; }catch(e){}
+    modal('<h3>Máy nhân viên · '+esc(br.name)+'</h3><p style="margin-top:0">Quét mã hoặc mở link là vào thẳng màn bán hàng.</p>'+svg+'<div class="hint">Ai có link này đều vào được, chỉ gửi cho nhân viên.</div><div class="row"><button class="btn" data-close>Đóng</button>'+(navigator.share?'<button class="btn" id="nvShare">Gửi link</button>':'')+'<button class="btn pri" id="nvCopy">Sao chép link</button></div>',function(bg){
+      bg.querySelector('#nvCopy').addEventListener('click',function(){ (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){ toast('Đã sao chép link'); },function(){ window.prompt('Chép link này:',url); }); });
+      var sh=bg.querySelector('#nvShare'); if(sh) sh.addEventListener('click',function(){ navigator.share({url:url}).catch(function(){}); });
+    });
+  }).catch(function(e){ var c=e&&e.code||'';
+    if(/admin-restricted|operation-not-allowed/.test(c)) modal('<h3>Firebase đang khóa tạo tài khoản</h3><p>Vào Firebase → Authentication → Settings → User actions, bật cho phép tạo tài khoản, tạo link này, rồi tắt lại. Chỉ cần làm một lần.</p><div class="row"><button class="btn pri" data-close>Đã hiểu</button></div>');
+    else toast('Chưa tạo được link: '+(c||'lỗi mạng'),'err'); });
+}
 function forgetAcc(){ try{ localStorage.removeItem('hn85_acc'); }catch(e){} }
 function syncUI(){
   var c=$('#syncChip'); if(!c) return;
@@ -2101,6 +2143,7 @@ function endHold(){
 if(window.PointerEvent){ document.addEventListener('pointerdown',holdStart); document.addEventListener('pointerup',endHold); document.addEventListener('pointercancel',endHold); }
 else { document.addEventListener('touchstart',holdStart,{passive:false}); document.addEventListener('touchend',endHold); document.addEventListener('touchcancel',endHold);
        document.addEventListener('mousedown',holdStart); document.addEventListener('mouseup',endHold); }
+document.addEventListener('click',function(e){ var b=e.target.closest('[data-nvlink]'); if(b) staffDialog(b.getAttribute('data-nvlink')); });
 document.addEventListener('submit',function(e){ if(e.target.id!=='sxForm') return; e.preventDefault(); var k=$('#sxKeyIn').value.trim();
   if(!SX_FMT.test(k)){ toast('Khóa không đúng dạng — chép lại đủ khóa nhé','err'); return; }
   try{ localStorage.setItem(SX_KEYN,k); }catch(x){ toast('Trình duyệt không cho lưu khóa','err'); return; }
@@ -2278,6 +2321,7 @@ function admSettings(){
   '<div style="margin-top:14px"><label class="switch"><input type="checkbox" data-act="demoToggle" '+(st.demo?'checked':'')+'> Chế độ demo — đơn mới không tính vào báo cáo</label></div></div>'+
   '<div class="panel"><h3>Chi nhánh</h3><div class="hint" style="margin-bottom:8px">Mỗi máy bán hàng thuộc một chi nhánh; đơn bán ra được ghi theo chi nhánh đó. Bấm địa chỉ trên cùng để chọn chi nhánh khi xem báo cáo.</div><form id="brForm"><table class="t menu-t"><tr><th>Tên</th><th>Địa chỉ</th><th style="text-align:center">Máy này</th><th></th></tr>'+S.branches.map(function(b){ return '<tr data-bid="'+b.id+'"><td style="width:24%"><input data-bf="name" value="'+esc(b.name)+'"></td><td><input data-bf="address" value="'+esc(b.address)+'" placeholder="Số nhà, đường, phường…"></td><td style="text-align:center"><input type="radio" name="devbr" value="'+b.id+'" '+(b.id===S.deviceBranch?'checked':'')+' style="width:20px;height:20px"></td><td>'+(S.branches.length>1?'<button type="button" class="xbtn" data-delbr="'+b.id+'">✕</button>':'')+'</td></tr>'; }).join('')+'</table><div class="row" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="addBranch">+ Thêm chi nhánh</button><button class="btn pri">Lưu chi nhánh</button></div></form></div>'+
   '<div class="panel"><h3>Nhận diện giọng nói</h3><div class="formrow"><label>Bộ nhận diện trên máy này<select class="inp" id="engSel" style="width:330px"><option value="auto"'+((st.voiceEngine||'auto')==='auto'?' selected':'')+'>Tự động (đang dùng: '+(voiceEngine()==='vosk'?'Vosk offline':voiceEngine()==='soniox'?'Soniox':'của trình duyệt')+')</option><option value="browser"'+(st.voiceEngine==='browser'?' selected':'')+(SR?'':' disabled')+'>Của trình duyệt (cần mạng, iPadOS 14.5+)</option><option value="vosk"'+(st.voiceEngine==='vosk'?' selected':'')+'>Vosk offline (chạy trên máy, máy cũ dùng được)</option><option value="soniox"'+(st.voiceEngine==='soniox'?' selected':'')+(SX.ok?'':' disabled')+'>Soniox (trả phí, cần mạng và khóa)</option></select></label><label>Gói tiếng Việt cho Vosk<select class="inp" id="voskSel" style="width:260px"><option value="lite"'+(st.voskFull?'':' selected')+'>Bản nhẹ 18MB — chỉ nghe từ trong menu</option><option value="full"'+(st.voskFull?' selected':'')+'>Bản đầy đủ 33MB — ghi đủ mọi từ</option></select></label></div><div class="hint">Vosk bản nhẹ ép mọi tiếng về từ có trong menu; bản đầy đủ ghi đúng những gì nghe được nhưng cần máy khỏe hơn. Lần đầu tải khoảng 40MB.'+(V.engine==='vosk'&&V.loadMs?' Lần nạp gần nhất: '+Math.round(V.loadMs/1000)+' giây.':'')+'</div></div>'+
+  (FB.on?'<div class="panel"><h3>Máy nhân viên</h3><div class="hint" style="margin-bottom:8px">Nhân viên quét mã hoặc mở link là bán được ngay, không cần tài khoản. Mỗi máy chỉ làm một lần.</div><div class="row" style="justify-content:flex-start;margin-top:0;flex-wrap:wrap">'+S.branches.map(function(b){ return '<button class="btn pri" data-nvlink="'+esc(b.id)+'">Link / QR '+esc(b.name)+'</button>'; }).join('')+'<button class="btn dan" data-act="nvReset">Hủy link cũ, tạo link mới</button></div></div>':'')+
   '<div class="panel"><h3>Khóa Soniox (dùng chung mọi máy)</h3><form id="sxForm"><div class="formrow"><label>'+(sxKey()?'Đã có khóa. Dán khóa mới nếu muốn thay':'Dán khóa API Soniox')+'<input class="inp" id="sxKeyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:330px"></label><button class="btn pri">Lưu khóa</button>'+(sxKey()?'<button type="button" class="btn" data-act="sxDel">Xóa khóa khỏi mọi máy</button>':'')+'</div></form><div class="hint">Dán một lần, các máy đã đăng nhập tài khoản quán tự nhận. Khóa nằm trong dữ liệu Firebase của quán, không nằm trong code. Có khóa thì chế độ “Tự động” dùng Soniox. Soniox chỉ nghe lúc giữ nút.</div></div>'+
   '<div class="panel"><h3>Bảo mật</h3><button class="btn" data-act="changePw">Đổi mật khẩu Quản trị</button></div>'+
   '<div class="panel"><h3>Sao lưu / khôi phục</h3><div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn" data-act="backup">Tải file sao lưu (.json)</button><button class="btn" data-act="backupCopy">Sao chép dữ liệu</button><label class="btn" style="display:inline-block">Khôi phục từ file<input type="file" accept=".json,application/json" id="restoreFile" class="hide"></label></div><div class="hint" style="margin-top:6px">Khôi phục sẽ thay toàn bộ dữ liệu hiện tại. Bản chính thức sẽ sao lưu tự động qua Firebase.</div></div>'+
@@ -2421,6 +2465,7 @@ document.addEventListener('click',function(e){
     case 'pickSalesBranch': pickSalesBranch(); break;
     case 'hidden': hiddenDialog(); break;
     case 'today': todayReport(); break;
+    case 'nvReset': askPassword('Hủy link nhân viên cũ?','Mọi máy nhân viên sẽ phải mở link mới mới dùng tiếp được.',function(){ staffDialog(S.deviceBranch,true); },'Hủy link cũ','dan'); break;
     case 'sxDel': FB.saveSx('').then(function(ok){ try{ localStorage.removeItem(SX_KEYN); }catch(x){} toast(ok||!FB.on?'Đã xóa khóa Soniox':'Mới xóa trên máy này — chưa kết nối dữ liệu quán'); applyEngine(); renderAdmin(); },function(){ toast('Chưa xóa được — kiểm tra mạng rồi thử lại','err'); }); break;
     case 'vkSkip': vkProgress(false); V.wantWake=false; micUI(); toast('Đã bỏ qua. Vẫn bán được bằng tay; vào Quản trị → Cài đặt để đổi bộ nhận diện.'); break;
 
@@ -2478,11 +2523,11 @@ document.addEventListener('change',function(e){
   L.addEventListener('wheel',rTouch,{passive:true});
   window.addEventListener('resize',function(){ if($('#sales').classList.contains('on')) renderSales(); });
 })();
-DB.load(); buildVocab();
+DB.load(); useStaffLink(); buildVocab();
 if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX;
 engTag();
 var __kiosk=null;
-var APP_VER='24/12 15:00';
+var APP_VER='24/12 15:15';
 $('#startNote').innerHTML='Phiên bản '+APP_VER+' · '+(S.pw.hash?'':'Mật khẩu Quản trị bản demo: <b>1234</b> (đổi ngay ở lần đăng nhập đầu) · ')+(V.ok?'Trình duyệt có nhận diện giọng nói':'Trình duyệt này không có nhận diện giọng nói — vẫn dùng được bằng ô gõ lệnh');
 markPhone();
 if(FB.on) FB.boot(); else afterReady();
