@@ -412,6 +412,16 @@ table.ov tr.sub td:first-child{padding-left:28px;color:#b8c0cc}
 .tdrev{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:2px solid #eee;font-size:15px;font-weight:700}
 .tdrev #tdRev{cursor:pointer;padding:3px 10px;border-radius:8px;font-size:17px;font-variant-numeric:tabular-nums}
 .tdrev .mask{letter-spacing:3px;color:#999;background:#f1f1f1}
+.said{margin-top:6px;font-size:15px;line-height:1.35;color:#4b5563;font-style:italic;overflow-wrap:anywhere}
+.said u{color:#c81e1e;font-weight:700;text-decoration-thickness:2px}
+.pttlive{display:block;-webkit-line-clamp:none;max-height:5em;overflow-y:auto;font-size:26px;overflow-wrap:anywhere}
+.micchip.msg #micText{white-space:normal;max-height:3.8em;overflow-y:auto;line-height:1.25;overflow-wrap:anywhere}
+.micchip.msg{border-radius:16px}
+@media (max-width:760px){ .pttlive{font-size:20px} }
+.engtag{position:absolute;right:12px;top:9px;font:700 12px/1 -apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.4px;padding:5px 9px;border-radius:99px;background:rgba(42,26,5,.16);color:#2a1a05;white-space:nowrap;pointer-events:none}
+.engtag:empty{display:none}.engtag.sx{background:#12633a;color:#fff}.engtag.warn{background:#a32d33;color:#fff}
+.ptt.listening .engtag:not(.sx):not(.warn){background:#3a4658;color:#fff}
+.engtag.in{position:static;display:inline-block;font-size:10px;padding:3px 6px;font-style:normal;vertical-align:1px;background:#d5dbe5;color:#33404f}.engtag.in.sx{background:#12633a;color:#fff}
 </style>
 </head>
 <body>
@@ -443,7 +453,7 @@ table.ov tr.sub td:first-child{padding-left:28px;color:#b8c0cc}
     <section class="col done"><h2>ĐANG ĂN <b id="cntR">0</b><button class="mini" data-act="hidden">Lịch sử hôm nay</button></h2><div class="list" id="colR"></div></section>
   </main>
   <footer class="bottom">
-    <button id="ptt" class="ptt" aria-label="Giữ để nói"><span class="cond pttlabel">GIỮ ĐỂ NÓI</span><span class="pttbox"><span class="ptttitle" id="ovTitle"></span><span class="pttlive" id="ovLive"></span></span></button>
+    <button id="ptt" class="ptt" aria-label="Giữ để nói"><span class="cond pttlabel">GIỮ ĐỂ NÓI</span><span class="pttbox"><span class="ptttitle" id="ovTitle"></span><span class="pttlive" id="ovLive"></span></span><span id="engTag" class="engtag"></span></button>
   </footer>
 </div>
 
@@ -830,13 +840,16 @@ kw('LESS',['ít','bớt']); kw('MORE',['nhiều','đậm']);
 kw('ADD',['thêm','cho thêm','gọi thêm','lấy thêm','kèm','kèm thêm','thêm cho']);
 kw('REPLACE',['thay','thay cho','thay vì','đổi']);
 kw('TAKE',['mang đi','mang về','gói','gói về','gói mang về','đóng hộp','mang','đem về','đem đi','cầm về','take away']);
-kw('EATIN',['ăn tại quán','tại quán','ăn ở đây','ngồi ăn','ăn tại chỗ','ở đây']);
+kw('EATIN',['ăn tại quán','tại quán','ăn ở đây','ngồi ăn','ăn tại chỗ','ở đây','ăn tại đây','tại đây','ăn tại bàn']);
+kw('ALL',['đều','tất cả','cả hai','cả ba','toàn bộ']);
+kw('SIDE',['riêng','để riêng']);
+kw('OOPS',['nhầm','à nhầm','nhầm rồi','ấy nhầm','à không','ấy không','à không phải','nói lại']);
 kw('CANCEL',['hủy','huỷ','hủy bỏ','huỷ bỏ','xóa đơn','xoá đơn']);
 kw('EDIT',['sửa','chữa','sửa lại']); kw('TO',['thành','sang']);
 kw('ORDER',['đơn','đơn số','order','số']);
 kw('SEP',['và','với','rồi','còn','cộng']);
 kw('PRICEU',['k','nghìn','ngàn','đồng','nghìn đồng','ngàn đồng','ka']);
-kw('FILL',['cho','em','anh','chị','cô','chú','nhé','nha','nhá','ạ','à','ừ','lấy','gọi','làm','của','là','có','thì','ơi','đi','nữa','luôn','giúp','khách','vẫn','vào','ra','chút','một chút','này']);
+kw('FILL',['cho','em','anh','chị','cô','chú','nhé','nha','nhá','ạ','à','ừ','lấy','gọi','làm','của','là','có','thì','ơi','đi','nữa','luôn','giúp','khách','vẫn','vào','ra','chút','một chút','này','ăn','trong đó','lại','với lại','mỗi loại','ấy']);
 
 var FIX=[['bùn','bún'],['buồn','bún'],['bủn','bún'],['bánh đá','bánh đa'],['banh đa','bánh đa'],['trả','chả'],['chà','chả'],['bánh da','bánh đa'],['bánh đà','bánh đa'],['bánh dá','bánh đa'],['cá rổ','cá rô'],['cá rồ','cá rô'],['cá rộ','cá rô'],['cá bóng','cá bống'],['cá bông','cá bống'],['cô ca','coca'],['côca','coca'],['coca cola','coca'],['cocacola','coca'],['bẩy','bảy'],['seven up','7up'],['7 up','7up'],['bảy úp','7up'],['ơi bết','ơi bếp'],['ơi bép','ơi bếp'],['ơi bể','ơi bếp'],['hoành','hành'],['thập cấm','thập cẩm'],['thập cẫm','thập cẩm']];
 function applyFix(s){
@@ -919,14 +932,38 @@ function makeDrink(d,qty,variant,date){ return {id:uid(),kind:'drink',itemId:d.i
 function makeExtra(m){ var tp=topByName(m.name); return {id:uid(),kind:'extra',itemId:tp?tp.id:'',name:'Thêm '+m.name.toLowerCase(),qty:m.q||1,mods:[],base:tp?(+tp.price||0):0}; }
 function cloneLine(l){ var c=clone(l); c.id=uid(); delete c._explicit; return c; }
 
+/* "cá rô hai bát cá thu một bát", "bia hai lon": số lượng nói SAU tên món → đưa lên trước */
+function postQty(toks){
+  var seq=[],i;
+  function item(t){ return is(t,'DISH')||is(t,'DRINK'); }
+  for(i=0;i<toks.length;i++){ var t=toks[i], nx=toks[i+1];
+    if(is(t,'REPLACE')||is(t,'OOPS')||is(t,'EDIT')||is(t,'TO')) return toks;
+    if(is(t,'NUM')){ if(t.price || (nx&&is(nx,'PRICEU')) || t.n>=1000) continue; var unit=nx&&is(nx,'UNIT'), af=toks[i+(unit?2:1)];
+      if(af && !unit && is(af,'TOP') && !item(af)) continue;       // "thêm hai chả"
+      if(af && (is(af,'NOODLE') || modKind(af))) return toks;      // "hai cá rô, một bát không hành"
+      if(!unit && t.n>10) return toks; seq.push({n:1,i:i,unit:unit}); }
+    else if(item(t)){ if(i && modKind(toks[i-1]) && is(t,'TOP')) continue; seq.push({i:i}); } }
+  if(!seq.length || seq.length%2) return toks;
+  for(i=0;i<seq.length;i++) if(!!seq[i].n!==(i%2===1)) return toks;
+  var out=[], mv={}, drop={};
+  for(i=0;i<seq.length;i+=2){ var at=seq[i].i; if(at && is(toks[at-1],'NOODLE')) at--; var q=seq[i+1]; mv[at]=q; drop[q.i]=1; if(q.unit) drop[q.i+1]=1; }
+  for(i=0;i<toks.length;i++){ if(mv[i]){ out.push(toks[mv[i].i]); out.push({text:'bát',e:[{type:'UNIT'}]}); } if(!drop[i]) out.push(toks[i]); }
+  return out;
+}
 /* phân tích một chuỗi token thành các dòng món */
 function parseItems(toks,ctx){
-  ctx=ctx||{}; var date=ctx.date||Date.now();
+  ctx=ctx||{}; var date=ctx.date||Date.now(); toks=postQty(toks);
+  var pool=null, all=false, wait=[];
   var items=[],orphan=[],last=ctx.last||null,pq=null,pn=null,mode=null,mq=null,kwAt=-1,take=false,eat=false,pprice=null,pn4=false;
   function applyPrice(l){ if(pprice!=null && l){ l.base=pprice; l.price=pprice; pprice=null; } }
   function skip(j){ while(j<toks.length && (is(toks[j],'FILL')||is(toks[j],'UNIT'))) j++; return j; }
-  function split(){ if(pq==null) return; var n=pq; pq=null; if(!last) return; if(last.qty>n){ last.qty-=n; var c=cloneLine(last); c.qty=n; items.push(c); last=c; } }
+  function split(){ if(pq==null || !last) return; var n=pq; pq=null;
+    // "hai cá rô, một bát không hành, một bát nhiều rau": lấy tiếp từ phần bát chưa ghi chú
+    if(pool && pool!==last && pool.qty>=n){ if(pool.qty===n){ last=pool; pool=null; return; } last=pool; }
+    if(last.qty>n){ last.qty-=n; var c=cloneLine(last); c.qty=n; items.push(c); last=c; } }
+  function lastMod(){ var it=items[items.length-1]; if(last) it=last; return it && it.mods[it.mods.length-1]; }
   function addMod(name,price){
+    if(all && mode){ var bs=items.filter(function(x){ return x.kind==='bowl'; }); if(bs.length){ var keep=last, md=mode; all=false; bs.forEach(function(x){ last=x; mode=md; addMod(name,price); }); last=keep; all=true; return; } }
     var m={t:mode,name:name,price:mode==='add'?(price||0)*(mq||1):0}; if(mode==='add' && mq>1) m.q=mq;
     if(last){ if(!last.mods.some(function(x){return x.t===m.t&&x.name===m.name;})) last.mods.push(m); } else orphan.push(m);
   }
@@ -936,7 +973,9 @@ function parseItems(toks,ctx){
     if(is(t,'NUM')){
       // "1 bún thập cẩm 40k", "40 nghìn", "40.000đ" → giá riêng của món đó (giá mỗi bát)
       var nx1=toks[i+1], isPrice=t.price || (nx1 && is(nx1,'PRICEU')) || (t.n>=1000 && t.n<=2000000);
-      if(isPrice){ var amt=t.n<1000?t.n*1000:t.n; if(nx1 && is(nx1,'PRICEU')) i++; var tg=items[items.length-1];
+      if(isPrice){ var amt=t.n<1000?t.n*1000:t.n; if(nx1 && is(nx1,'PRICEU')) i++; if(mode==='add'){ var jt=skip(i+1); // "thêm 10 nghìn chả" = tiền topping, không phải giá bát
+          if(toks[jt] && is(toks[jt],'TOP')){ mq=null; addMod(topById(ent(toks[jt],'TOP').ref).name,amt); i=jt; } else { mq=null; addMod(kmoney(amt),amt); } mode=null; continue; }
+        var tg=items[items.length-1];
         if(tg && pq==null){ tg.base=amt; tg.price=amt; } else pprice=amt; mode=null; continue; }
       // Trình duyệt hay nghe "bún" thành "bốn"/"4": số 4 đứng SÁT trước tên món → là "bún", không phải 4 bát.
       // ("4 bát bún thập cẩm" → "4 bát 4 thập cẩm" vẫn ra 4 bát; muốn gọi 4 bát thì nói "bốn bát…" / "bốn bún…")
@@ -948,9 +987,30 @@ function parseItems(toks,ctx){
     if(is(t,'TAKE')){ take=true; continue; }
     if(is(t,'EATIN')){ eat=true; continue; }
     if(is(t,'SEP')){ mode=null; continue; }
+    if(is(t,'ALL')){ all=true; mode=null; continue; }
+    if(is(t,'OOPS')){ // "hai cá rô à nhầm ba cá rô", "ba cá rô à nhầm hai bát"
+      var jo=skip(i+1), no=toks[jo], neg=/không$/.test(t.text);
+      if(neg && no && !is(no,'NUM') && !is(no,'DISH') && !is(no,'DRINK') && !is(no,'NOODLE')){ mode='no'; mq=null; kwAt=i; continue; }
+      if(!no || !items.length) continue;
+      var li=items[items.length-1], j3=jo, qn=null; if(is(no,'NUM')){ qn=no.n; j3=skip(jo+1); }
+      if(toks[j3] && is(toks[j3],'NOODLE')){ var j4=skip(j3+1); if(toks[j4] && is(toks[j4],'DISH')) j3=j4; }
+      if(toks[j3] && (is(toks[j3],'DISH')||is(toks[j3],'DRINK'))){ items.pop(); if(qn==null) pq=li.qty; last=items.filter(function(x){return x.kind==='bowl';}).pop()||null; pool=last; }
+      else if(qn!=null && !(toks[j3] && is(toks[j3],'NOODLE'))){ li.qty=qn; i=j3-1; }
+      mode=null; continue; }
+    if(is(t,'SIDE')){ var pm=lastMod(), pt=toks[i-1]; // "rau riêng", "để riêng bún"
+      if(pt && is(pt,'TOP') && !is(pt,'DISH') && pm && pm.t==='mix'){ pm.t='side'; continue; }
+      if(pt && is(pt,'NOODLE') && last){ last.mods.push({t:'side',name:cap(ent(pt,'NOODLE').ref),price:0}); continue; }
+      mode='side'; mq=null; kwAt=i; continue; }
     var mk=modKind(t);
+    if(mk==='more'||mk==='less'){ var lm=lastMod(), pt2=toks[i-1], nt2=toks[i+1]; // "cay nhiều"
+      if(lm && lm.t==='mix' && pt2 && is(pt2,'TOP') && !(nt2 && (is(nt2,'TOP')||is(nt2,'NOODLE')||is(nt2,'UNK')))){ lm.t=mk; continue; } }
     if(mk){ if(pq!=null) split(); mode=mk; mq=null; kwAt=i; continue; }
     if(is(t,'FILL')||is(t,'UNIT')) continue;
+    if(is(t,'UNK')){ // "thêm trứng", "không mỡ", "ít đá": không có trong menu → vẫn ghi chú đúng chữ cho bếp
+      var pk=i-1; while(pk>=0 && is(toks[pk],'FILL')) pk--;
+      if(mode && pk===kwAt && items.length){ var ph=t.text; while(toks[i+1] && is(toks[i+1],'UNK') && ph.split(' ').length<3) ph+=' '+toks[++i].text;
+        var it0=items[items.length-1], kl=last; if(it0.kind==='drink') last=it0; addMod(cap(ph),0); last=kl; mode=null; }
+      continue; }
     if(mode && is(t,'TOP')){
       var both=is(t,'DISH')||is(t,'DRINK'), p=i-1;
       while(p>=0 && (is(toks[p],'FILL')||is(toks[p],'UNIT')||is(toks[p],'NUM'))) p--;
@@ -977,11 +1037,15 @@ function parseItems(toks,ctx){
       var nd=ent(t,'NOODLE').ref, j2=skip(i+1), nx=toks[j2];
       if(nx && is(nx,'REPLACE')){ if(pq!=null) split(); if(last) last.noodle=nd; var k=skip(j2+1); i=(toks[k]&&is(toks[k],'NOODLE'))?k:j2; continue; }
       if(nx && is(nx,'DISH')){ pn=nd; continue; }
+      if(pq!=null && (!last || last.qty<=pq) && !(pool && pool!==last)){ // "hai bún một bánh đa cá rô"
+        var z=j2, okz=false; while(toks[z] && is(toks[z],'NUM')){ z=skip(z+1); if(!(toks[z] && is(toks[z],'NOODLE'))) break; z=skip(z+1); if(toks[z] && is(toks[z],'DISH')){ okz=true; break; } if(toks[z] && is(toks[z],'SEP')) z=skip(z+1); }
+        if(okz){ wait.push({q:pq,nd:nd}); pq=null; continue; } }
       if(pq!=null) split(); if(last){ if(last._b4 && nd==='bánh đa'){ last.qty=4; } last.noodle=nd; } continue;
     }
     if(is(t,'DISH')){
       var b=bowlById(ent(t,'DISH').ref); if(!b) continue;
-      var l=makeBowl(b,pq||1,pn,date); l._explicit=(pq!=null); if(pn4){ l._b4=true; pn4=false; } applyPrice(l); items.push(l); last=l; pq=null; pn=null; mode=null; continue;
+      all=false; wait.forEach(function(x){ var w0=makeBowl(b,x.q,x.nd,date); w0._explicit=true; items.push(w0); }); wait=[];
+      var l=makeBowl(b,pq||1,pn,date); l._explicit=(pq!=null); if(pn4){ l._b4=true; pn4=false; } applyPrice(l); if(ctx.order && orphan.length){ orphan.forEach(function(m){ l.mods.push(m); }); orphan.length=0; } items.push(l); last=l; pool=l; pq=null; pn=null; mode=null; continue;
     }
     if(is(t,'DRINK')){
       var e=ent(t,'DRINK'), d=drinkById(e.ref); if(!d) continue;
@@ -1152,7 +1216,20 @@ function fixThapCam(s){
   }
   return out.join(' ');
 }
-function prep(raw){ var s=fixThapCam(norm(String(raw||'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*(đ|vnđ|vnd)(?![a-zà-ỹ])/gi,'$1 đồng'))); if(VI_RE.test(s)) s=applyFix(s); return s; }
+var NEAR=[
+  {a:/^(cá|ca|cà|cả)$/, m:{ro:'rô',do:'rô',gio:'rô',go:'rô',zo:'rô',roi:'rô',doi:'rô',thu:'thu',thuu:'thu',bo:'bò',bong:'bống',bon:'bống',bom:'bống'}, k:'cá'},
+  {a:/^(trà|tra|chà)$/, m:{tac:'tắc',tat:'tắc',tach:'tắc',chac:'tắc'}, k:'trà'},
+  {a:/^(chả|trả|chà|cha|tra)$/, m:{tron:'tròn',trong:'tròn',chon:'tròn',trom:'tròn',dai:'dài',day:'dài',giai:'dài',zai:'dài'}, k:'chả'}];
+function fixNear(s){
+  var w=s.split(' ');
+  for(var i=0;i+1<w.length;i++) for(var n=0;n<NEAR.length;n++){ var N=NEAR[n]; if(!N.a.test(w[i])) continue; var x=stripD(w[i+1]);
+    if(!Object.prototype.hasOwnProperty.call(N.m,x)) continue;
+    if(w[i+1]==='bỏ' && w[i+2]) continue;                       // "cá bỏ hành" = bỏ hành
+    if((x==='roi'||x==='doi'||x==='do') && /^(thu|bò|bống)$/.test(w[i+2]||'')) continue;
+    w[i]=N.k; w[i+1]=N.m[x]; break; }
+  return w.join(' ');
+}
+function prep(raw){ var s=fixThapCam(norm(String(raw||'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*(đ|vnđ|vnd)(?![a-zà-ỹ])/gi,'$1 đồng'))); if(VI_RE.test(s)) s=fixNear(applyFix(s)); return s; }
 function lev(a,b){
   if(Math.abs(a.length-b.length)>1) return 2; var d=[],i,j;
   for(i=0;i<=a.length;i++){ d[i]=[i]; } for(j=0;j<=b.length;j++) d[0][j]=j;
@@ -1264,33 +1341,52 @@ function analyse(raw,src){
   var tb=extractTable(words); words=tb.words;
   var toks=tokenize(words.join(' ')), tg=findTarget(toks);
   if(tg) return {kind:'edit',target:tg,toks:toks,raw:raw};
-  var r=parseItems(toks); r.items.forEach(function(it){ delete it._explicit; delete it._b4; });
+  var r=parseItems(toks,{order:true});
+  // gộp các dòng giống hệt nhau
+  var seenL={}; r.items=r.items.filter(function(it){ if(it.kind!=='bowl') return true; var k=[it.itemId,it.short,it.noodle,it.base,it.price||'',it.mods.map(modLabel).join()].join('|'); if(seenL[k]){ seenL[k].qty+=it.qty; return false; } seenL[k]=it; return true; });
+  r.items.forEach(function(it){ delete it._explicit; delete it._b4; });
   var kind=r.items.length?'order':(gp.group?'group':'none');
+  var miss=[]; if(!gp.group) toks.forEach(function(t,i){ if(!is(t,'UNK')) return; if(i && is(toks[i-1],'UNK')) miss[miss.length-1]+=' '+t.text; else miss.push(t.text); });
   if(kind==='none' && src==='wake' && !w.strict) kind='ignore';
-  return {kind:kind,r:r,toks:toks,raw:raw,time:tx.time,group:gp.group,people:gp.people,table:tb.table};
+  return {kind:kind,r:r,toks:toks,raw:raw,time:tx.time,group:gp.group,people:gp.people,table:tb.table,miss:miss};
 }
 var mutating=null;
 function commit(fn){ var before=JSON.stringify({orders:S.orders,counter:S.counter}); var res=fn(); if(res && res.ok){ undoStack.push(before); if(undoStack.length>40) undoStack.shift(); DB.save(); } else { var b=JSON.parse(before); S.orders=b.orders; S.counter=b.counter; } return res; }
 
+var lastEng='';
 var lastUtt={t:'',at:0};
 function sameUtt(a,b){ a=prep(a).replace(/\s/g,''); b=prep(b).replace(/\s/g,''); return a && b && (a===b || a.indexOf(b)>=0 || b.indexOf(a)>=0); }
-function handleUtterance(cands,src){
+function handleUtterance(cands,src,seg){
   cands=[].concat(cands).filter(function(c){return String(c||'').trim();}); if(!cands.length) return;
   // cùng một câu tới lần 2 trong vòng 5 giây (bản nháp + bản chốt của trình duyệt) → bỏ qua
-  if(src==='wake' && lastUtt.src==='wake' && Date.now()-lastUtt.at<5000 && sameUtt(cands[0],lastUtt.t)){ return; }
+  // ... còn nếu bản sau DÀI HƠN / khác đi thì cập nhật đơn vừa lên, không bỏ mất chữ
+  if(src==='wake' && lastUtt.src==='wake'){
+    var full=norm(cands[0]), same=!!seg && seg===lastUtt.seg, skip=same&&lastUtt.skip;
+    if(skip && full.indexOf(skip+' ')===0){ cands=[full.slice(skip.length+1)]; }
+    if(same || (Date.now()-lastUtt.at<5000 && sameUtt(cands[0],lastUtt.t))){
+      var nw=norm(cands[0]), od=norm(lastUtt.t);
+      if(nw===od || (od.indexOf(nw)>=0)) return;
+      var tail=nw.indexOf(od+' ')===0?nw.slice(od.length+1):'', tw=tail?findWake(prep(tail).split(' ')):null;
+      if(tw && tw.strict){ cands=[tail]; if(same) skip=(skip&&full.indexOf(skip+' ')===0?skip+' ':'')+od; }  // gọi "bếp ơi" lần nữa = đơn mới
+      else { lastUtt.t=cands[0]; reviseLast(cands); return; }
+    }
+  }
   var as=cands.map(function(c){return analyse(c,src);});
-  var a=as.filter(function(x){return x.kind==='order'||x.kind==='edit';})[0]||as.filter(function(x){return x.kind!=='ignore';})[0]||as[0];
+  var oks=as.filter(function(x){return x.kind==='order'||x.kind==='edit';});
+  // câu đầu còn từ chưa hiểu mà phương án nghe khác hiểu trọn vẹn → dùng phương án đó
+  var a=(oks[0] && oks[0].miss && oks[0].miss.length && oks.filter(function(x){return x.kind==='order' && !x.miss.length;})[0])||oks[0]||as.filter(function(x){return x.kind!=='ignore';})[0]||as[0];
   var raw=a.raw;
   if(a.kind==='ignore'){ if(src==='wake') showHeard(raw,'ign','Bỏ qua (không có từ kích hoạt)'); return; }
   if(a.kind==='edit'){
     if(!a.target.order){ feedback(raw,NO('Không thấy đơn #'+a.target.num)); return; }
-    lastUtt={t:cands[0],at:Date.now(),src:src};
+    lastUtt={t:cands[0],at:Date.now(),src:src,seg:seg,skip:skip||''};
     var oid=a.target.order.id;
     var res=commit(function(){ var o=S.orders.filter(function(x){return x.id===oid;})[0]; return editOrder(o,a.target.rest); });
     feedback(raw,res); renderSales(); return;
   }
-  if(a.kind==='none'){ feedback(raw,NO('Không khớp món nào trong menu — chưa lên đơn')); return; }
-  lastUtt={t:cands[0],at:Date.now(),src:src};
+  if(a.kind==='none'){ var onlyN=a.toks.some(function(t){ return is(t,'NOODLE'); });
+    feedback(raw,NO(onlyN?'Chưa rõ loại cá/món gì — nói lại giúp (vd: “một bún cá rô”)':'Không có trong menu'+(a.miss&&a.miss.length?': '+a.miss.join(', '):'')+' — chưa lên đơn')); return; }
+  lastUtt={t:cands[0],at:Date.now(),src:src,seg:seg,skip:skip||''};
   var nb=bowlCount(a.r.items);
   if(a.group){ // nói rõ là đoàn → không hỏi lại
     if(nb>300){ feedback(raw,NO('Nghe thành '+nb+' bát — chắc nói nhầm, chưa lên đơn')); return; }
@@ -1301,12 +1397,37 @@ function handleUtterance(cands,src){
   createOrder(raw,a,null);
 }
 function bowlCount(items){ return items.filter(function(l){return l.kind==='bowl';}).reduce(function(s,l){return s+l.qty;},0); }
+function orderSig(o){ return o.lines.map(lineText).join('|'); }
+function missMsg(a){ return a.miss && a.miss.length ? ' · CHƯA RÕ: '+a.miss.join(', ') : ''; }
+function setSaid(o,raw,a){ o.said=String(raw||''); o.eng=lastEng||engName(); if(a.miss && a.miss.length) o.miss=a.miss; else delete o.miss; }
+/* câu nói nguyên văn; từ app không hiểu được gạch chân đỏ */
+function saidHTML(o){
+  if(!o.said) return ''; var ws=o.said.split(/\s+/), ks=ws.map(norm), m={};
+  (o.miss||[]).forEach(function(ph){ var q=ph.split(' '); for(var i=0;i+q.length<=ks.length;i++) if(!m[i] && q.every(function(w,j){ return ks[i+j]===w; })){ q.forEach(function(w,j){ m[i+j]=1; }); break; } });
+  return '<div class="said">“'+ws.map(function(w,i){ return m[i]?'<u>'+esc(w)+'</u>':esc(w); }).join(' ')+'”'+(o.eng?' <span class="engtag in'+(o.eng==='Soniox'?' sx':'')+'">'+esc(o.eng.toUpperCase())+'</span>':'')+'</div>';
+}
+/* người nói nói tiếp (hoặc trình duyệt sửa lại câu) sau khi đơn vừa lên → cập nhật chính đơn đó */
+function reviseLast(cands){
+  var o=lastUtt.oid && S.orders.filter(function(x){ return x.id===lastUtt.oid; })[0], a=null;
+  for(var i=0;i<cands.length && !a;i++){ var x=analyse(cands[i],'wake'); if(x.kind==='order'||x.kind==='group') a=x; }
+  if(!a) return;
+  if(!o || o.deletedAt || o.status!=='pending' || orderSig(o)!==lastUtt.sig){ feedback(cands[0],NO('Nghe thêm sau khi đơn đã chốt — giữ nút Sửa để nói lại')); return; }
+  if(bowlCount(a.r.items)>(o.group?300:10)){ feedback(cands[0],NO('Nghe thêm thành '+bowlCount(a.r.items)+' bát — giữ nút Sửa để nói lại')); return; }
+  var before=orderSig(o)+o.takeaway+o.table+o.time;
+  var res=commit(function(){ o.lines=a.r.items; o.takeaway=a.r.take; if(a.time) o.time=a.time; else delete o.time; if(a.table) o.table=a.table; else delete o.table;
+    setSaid(o,a.raw,a); return OK('Cập nhật đơn: '+o.lines.map(lineText).join(', ')+(o.takeaway?' · MANG ĐI':'')+(o.time?' · '+o.time:'')+(o.table?' · bàn '+o.table:'')+missMsg(a)); });
+  lastUtt.sig=orderSig(o); lastUtt.at=Date.now();
+  if(before!==orderSig(o)+o.takeaway+o.table+o.time) feedback(a.raw,res); else showHeard(a.raw,'ok','✔ '+res.msg);
+  renderSales();
+}
 function createOrder(raw,a,extra){
   var o;
   var res2=commit(function(){ o={id:uid(),num:nextNum(),createdAt:Date.now(),status:'pending',takeaway:a.r.take,lines:a.r.items,demo:!!S.settings.demo,branchId:S.deviceBranch};
     if(a.time) o.time=a.time; if(a.table) o.table=a.table; if(extra) for(var k in extra) o[k]=extra[k];
     if(o.people===undefined) delete o.people;
-    S.orders.push(o); return OK((o.group?(o.people?'Đoàn '+o.people+' người':'Đoàn nhiều người')+(o.lines.length?': ':''):'Lên đơn: ')+o.lines.map(lineText).join(', ')+(o.takeaway?' · MANG ĐI':'')+(o.time?' · '+o.time:'')+(o.table?' · bàn '+o.table:'')); });
+    setSaid(o,raw,a);
+    S.orders.push(o); return OK((o.group?(o.people?'Đoàn '+o.people+' người':'Đoàn nhiều người')+(o.lines.length?': ':''):'Lên đơn: ')+o.lines.map(lineText).join(', ')+(o.takeaway?' · MANG ĐI':'')+(o.time?' · '+o.time:'')+(o.table?' · bàn '+o.table:'')+missMsg(a)); });
+  if(lastUtt.src==='wake'){ lastUtt.oid=o.id; lastUtt.sig=orderSig(o); }
   feedback(raw,res2); renderSales();
 }
 function confirmBig(raw,a,nb){
@@ -1320,7 +1441,7 @@ function editByText(orderId,cands){
   cands=[].concat(cands).filter(function(c){return String(c||'').trim();});
   if(!cands.length){ feedback('(không nghe thấy gì)',NO('Không nghe thấy gì')); return; }
   var first=null;
-  for(var i=0;i<cands.length;i++){ var r=editOne(orderId,cands[i]); if(r.res.ok){ feedback(cands[i],r.res); renderSales(); return; } if(!first) first=r; }
+  for(var i=0;i<cands.length;i++){ var r=editOne(orderId,cands[i]); if(r.res.ok){ var eo=S.orders.filter(function(x){return x.id===orderId;})[0]; if(eo){ eo.said=(eo.said?eo.said+' → ':'')+'Sửa: '+cands[i]; DB.save(); } feedback(cands[i],r.res); renderSales(); return; } if(!first) first=r; }
   feedback(cands[0],first.res); renderSales();
 }
 function editOne(orderId,raw){
@@ -1339,6 +1460,7 @@ function autoShort(name){ return cap(String(name||'').replace(/^(Bún|Bát) /i,'
 function shortName(l){ if(l.kind!=='bowl') return l.name; return l.short || autoShort(l.name); }
 function modLabel(m){
   var N=m.name.toUpperCase();
+  if(m.t==='side') return N+' RIÊNG';
   return m.t==='add'?'THÊM '+N+(m.q>1?' ×'+m.q:''):m.t==='mix'?'+ '+N:m.t==='no'?'KHÔNG '+N:m.t==='less'?'ÍT '+N:m.t==='more'?'NHIỀU '+N:N;
 }
 function drinkLabel(l){
@@ -1381,8 +1503,8 @@ var V={rec:null,running:false,wantWake:false,ptt:null,base:0,len:0,lastFinal:tru
     r.lang='vi-VN'; r.continuous=true; r.interimResults=true; r.maxAlternatives=5;
     r.onresult=function(e){ self.res(e); };
     r.onerror=function(e){ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ if(self.quiet){ self.needGesture=true; return; } self.wantWake=false; self.blocked=true; toast('Trình duyệt chặn micro — dùng ô gõ lệnh, hoặc cho phép micro rồi bấm lại nút Mic.','err'); } };
-    r.onend=function(){ self.running=false; self.rec=null; if(self.ptt){ if(self.ptt.released) self.finishPtt(); else self.start(); } else if(self.wantWake && !self.needGesture) setTimeout(function(){ if(self.wantWake&&!self.running&&!self.needGesture) self.start(); },300); micUI(); };
-    this.rec=r; this.base=0; this.len=0; this.prefix=''; this.partial='';
+    r.onend=function(){ self.running=false; self.rec=null; if(self.timer && self.fire) self.fire(); if(self.ptt){ if(self.ptt.released) self.finishPtt(); else { self.ptt.acc=self.ptt.text[0]||''; self.start(); } } else if(self.wantWake && !self.needGesture) setTimeout(function(){ if(self.wantWake&&!self.running&&!self.needGesture) self.start(); },300); micUI(); };
+    this.sid=(this.sid||0)+1; this.rec=r; this.base=0; this.len=0; this.prefix=''; this.partial='';
     try{ r.start(); this.running=true; }catch(err){ this.running=false; }
     micUI();
   },
@@ -1399,18 +1521,24 @@ var V={rec:null,running:false,wantWake:false,ptt:null,base:0,len:0,lastFinal:tru
         else if(np && np.indexOf(nt)===0){ continue; }
         c+=tx+' '; prev=tx; } c=c.replace(/\s+/g,' ').trim(); if(this.prefix && c.indexOf(this.prefix)===0) c=c.slice(this.prefix.length).trim(); if(c && cands.indexOf(c)<0) cands.push(c); }
     var t=cands[0]||'';
-    if(this.ptt){ this.ptt.text=cands; $('#ovLive').textContent=t; return; }
+    if(this.ptt){ var ac0=this.ptt.acc; if(ac0) cands=cands.length?cands.map(function(c){ return ac0+' '+c; }):[ac0]; this.ptt.text=cands; this.ptt.at=Date.now(); liveText(cands[0]||''); return; }
     liveHeard(t);
-    clearTimeout(this.timer); if(!t) return;
-    this.timer=setTimeout(function(){ self.base=self.len; self.prefix=''; handleUtterance(cands,'wake'); },900);   // im ~1 giây thì chốt
+    clearTimeout(this.timer); this.timer=null; if(!t) return;
+    // Im một lúc thì chốt. Nếu trình duyệt chưa chốt câu, giữ lại đoạn đang nghe để phần nói thêm còn được ghép vào đúng đơn đó.
+    this.fire=function(){ clearTimeout(self.timer); self.timer=null; self.fire=null; var fin=self.lastFinal; self.base=fin?self.len:self.len-1; self.prefix='';
+      handleUtterance(cands,'wake',self.sid+':'+(self.len-1)); };
+    this.timer=setTimeout(this.fire,this.lastFinal?1200:1500);
   },
-  wake:function(on){ this.wantWake=on; if(on){ this.blocked=false; this.start(); } else { clearTimeout(this.timer); this.stop(); } micUI(); },
+  wake:function(on){ this.wantWake=on; if(on){ this.blocked=false; this.start(); } else { clearTimeout(this.timer); this.timer=null; this.stop(); } micUI(); },
   pttStart:function(onDone){
-    clearTimeout(this.timer); this.ptt={onDone:onDone,text:[],released:false};
+    if(this.ptt) this.finishPtt();
+    clearTimeout(this.timer); this.timer=null; this.ptt={onDone:onDone,text:[],acc:'',released:false,at:0};
     if(this.running){ if(this.lastFinal||!this.len){ this.base=this.len; this.prefix=''; } else { this.base=this.len-1; this.prefix=this.partial; } }
     else this.start();
   },
-  pttEnd:function(){ var self=this, p=this.ptt; if(!p||p.released) return; p.released=true; setTimeout(function(){ self.finishPtt(); },700); },
+  pttEnd:function(){ var self=this, p=this.ptt; if(!p||p.released) return; p.released=true; var t0=Date.now();
+    // đợi trình duyệt trả nốt chữ cuối: chốt khi đã im hẳn, tối đa 3 giây
+    (function chk(){ if(self.ptt!==p) return; var n=Date.now(), q=n-Math.max(t0,p.at); if(n-t0>=3000 || q>=(self.lastFinal?600:1000)) self.finishPtt(); else setTimeout(chk,100); })(); },
   finishPtt:function(){ var p=this.ptt; if(!p) return; this.ptt=null; this.base=this.len; this.prefix=''; if(!this.wantWake) this.stop(); p.onDone(p.text); }
 };
 /* =====================================================================
@@ -1473,8 +1601,8 @@ var VK={engine:'vosk',ok:!!(navigator.mediaDevices&&navigator.mediaDevices.getUs
   makeRec:function(){
     var self=this, a=ac();
     if(this.rec){ try{ this.rec.remove(); }catch(e){} }
-    var unpatch=patchET(); try{ this.rec=new this.model.KaldiRecognizer(a?a.sampleRate:48000, JSON.stringify(this.grammar())); } finally{ unpatch(); }
-    this.rec.on('partialresult',function(m){ var t=clean(m.result&&m.result.partial); if(self.ptt){ if(!self.ptt.flushing) $('#ovLive').textContent=(self.ptt.acc+' '+t).trim(); } else if(t) liveHeard(t); });
+    var unpatch=patchET(); try{ var sr=a?a.sampleRate:48000; this.rec=S.settings.voskFull ? new this.model.KaldiRecognizer(sr) : new this.model.KaldiRecognizer(sr, JSON.stringify(this.grammar())); } finally{ unpatch(); }
+    this.rec.on('partialresult',function(m){ var t=clean(m.result&&m.result.partial); if(self.ptt){ if(!self.ptt.flushing) liveText((self.ptt.acc+' '+t).trim()); } else if(t) liveHeard(t); });
     this.rec.on('result',function(m){ self.onResult(clean(m.result&&m.result.text)); });
     function clean(x){ return String(x||'').replace(/\[unk\]/g,' ').replace(/\s+/g,' ').trim(); }
     return this.openMic();
@@ -1559,14 +1687,98 @@ function vkProgress(on,title,sub){
     if(!vkT){ vkT0=Date.now(); $('#vkSlow').classList.add('hide'); vkT=setInterval(function(){ var sec=Math.round((Date.now()-vkT0)/1000); $('#vkTime').textContent=sec+'s'; if(sec>=90) $('#vkSlow').classList.remove('hide'); },500); } }
   else { clearInterval(vkT); vkT=null; }
 }
-function voiceEngine(){ var e=S.settings.voiceEngine||'auto'; if(e==='auto') return SR?'browser':'vosk'; return e; }
+/* =====================================================================
+   SONIOX — nhận diện trả phí qua mạng, được mớm sẵn menu của quán.
+   Chỉ gửi âm thanh lúc GIỮ NÚT (không nghe liên tục). Khóa API lưu riêng trên từng máy,
+   không đồng bộ, không nằm trong code. Lỗi mạng/khóa → tạm dùng bộ nhận diện của trình duyệt 1 phút.
+   ===================================================================== */
+var SX_URL='wss://stt-rt.soniox.com/transcribe-websocket', SX_MODEL='stt-rt-v6', SX_KEYN='hn85_soniox_key', SX_FMT=/^[A-Za-z0-9._~-]{10,}$/;
+function sxKey(){ try{ return localStorage.getItem(SX_KEYN)||''; }catch(e){ return ''; } }
+var SX={engine:'soniox',base:V,ok:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.WebSocket),
+  running:false,wantWake:false,blocked:false,ptt:null,ses:null,act:null,badUntil:0,stream:null,src:null,node:null,pre:[],preN:0,
+  context:function(){
+    var T={}, add=function(x){ x=String(x||'').trim().toLowerCase(); if(x && x.length<60) T[x]=1; };
+    S.menu.bowls.forEach(function(b){ var n=b.short||autoShort(b.name); add(n); (b.aliases||[]).forEach(add); if(b.id!=='custom'){ add('bún '+n); add('bánh đa '+n); } });
+    S.menu.drinks.forEach(function(d){ add(d.name); (d.aliases||[]).forEach(add); (d.variants||[]).forEach(add); });
+    S.menu.toppings.forEach(function(t){ add(t.name); (t.aliases||[]).forEach(add); });
+    wakeShow().forEach(add);
+    ['bát','tô','suất','không hành','không rau','không giá','ít bún','nhiều rau','thêm chả','mang đi','mang về','ăn tại quán','bàn số','sửa thành','hủy đơn'].forEach(add);
+    return {general:[{key:'domain',value:'Quán bún cá, gọi món ăn sáng'},{key:'topic',value:'Nhân viên đọc đơn gọi món cho bếp'},{key:'organization',value:'Bún cá cay Hùng Nhàn 85'}],
+      text:'Nhân viên đọc số lượng rồi tới món. Ví dụ: "Hai bún cá rô không hành, một bánh đa cá thu, một trà tắc." "Một bún thập cẩm, bốn bát cá rô chả tròn mang đi." "Bàn số năm, ba đặc biệt, hai coca."',
+      terms:Object.keys(T).slice(0,400)};
+  },
+  usable:function(){ return !!sxKey() && Date.now()>=this.badUntil; },
+  wake:function(){ this.wantWake=false; this.blocked=false; micUI(); },
+  stop:function(){},
+  openMic:function(){
+    var self=this, a=ac(); if(this.stream && this.stream.getAudioTracks()[0].readyState==='live') return Promise.resolve();
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+      self.stream=st; self.src=a.createMediaStreamSource(st); self.node=a.createScriptProcessor(2048,1,1); var mute=a.createGain(); mute.gain.value=0;
+      self.node.onaudioprocess=function(e){ var f=e.inputBuffer.getChannelData(0), b=new Int16Array(f.length);
+        for(var i=0;i<f.length;i++){ var v=Math.max(-1,Math.min(1,f[i])); b[i]=v<0?v*32768:v*32767; }
+        if(self.ses && self.ses.rec) self.ses.push(b);
+        else { self.pre.push(b); self.preN+=b.length; while(self.preN-self.pre[0].length>a.sampleRate*0.4) self.preN-=self.pre.shift().length; } }; // giữ 0,4s trước lúc bấm để không mất chữ đầu
+      self.src.connect(self.node); self.node.connect(mute); mute.connect(a.destination);
+    });
+  },
+  closeMic:function(){
+    if(this.ses){ var x=this.ses; this.ses=null; x.abort(); }
+    if(this.act){ this.act=null; this.base.ptt=null; if(this.base.stop) this.base.stop(); }
+    if(this.stream){ this.stream.getTracks().forEach(function(t){ t.stop(); }); try{ this.src.disconnect(); this.node.disconnect(); }catch(e){} }
+    this.stream=this.src=this.node=null; this.pre=[]; this.preN=0;
+  },
+  pttStart:function(onDone){
+    var self=this, p={onDone:onDone,released:false};
+    if(this.ses){ var old=this.ses; this.ses=null; old.abort(); }
+    this.ptt=p;
+    if(!this.usable() && this.base.ok){ this.closeMic(); this.act=this.base; this.base.pttStart(function(c){ self.act=null; if(self.ptt===p) self.ptt=null; engTag(); onDone(c); }); return; }
+    if(!sxKey()){ this.ptt=null; setTimeout(function(){ overlay(false); toast('Chưa có khóa Soniox — vào Quản trị → Cài đặt để dán khóa','err'); }); return; }
+    this.openMic().then(function(){ if(self.ptt!==p) return; if(p.released){ self.ptt=null; overlay(false); toast('Đã bật mic — giữ nút rồi nói lại'); return; } self.ses=new SxSession(self,p); },
+      function(e){ if(self.ptt===p) self.ptt=null; overlay(false); if(e&&e.name==='NotAllowedError'){ self.blocked=true; micUI(); toast('Micro đang bị chặn — cho phép micro rồi bấm nút Mic ở trên','err'); } else toast('Không mở được micro','err'); });
+  },
+  pttEnd:function(){ if(this.act){ this.act.pttEnd(); return; } var p=this.ptt; if(!p||p.released) return; p.released=true; if(this.ses) this.ses.end(); },
+  fail:function(msg,ms){ this.badUntil=Date.now()+ms; engTag(); setTimeout(engTag,ms+50); return msg; }
+};
+function SxSession(X,p){
+  var self=this, queue=X.pre, open=false, fin=[], non=[], ended=false, done=false, tail=false, ws=null, to=null, rate=ac().sampleRate;
+  this.rec=true; X.pre=[]; X.preN=0;
+  var cap=setTimeout(function(){ if(!ended){ p.released=true; self.end(); } },60000);
+  function text(){ return fin.concat(non).map(function(t){ return t.text; }).join('').replace(/\s+/g,' ').trim(); }
+  function close(){ done=true; self.rec=false; clearTimeout(to); clearTimeout(cap); if(X.ses===self) X.ses=null; if(X.ptt===p) X.ptt=null; try{ if(ws) ws.close(); }catch(e){} }
+  function finish(err,ms){ if(done) return; var t=text(); close();
+    if(err){ if(ms) X.fail(err,ms); overlay(false); feedback(t||'(chưa nghe được)',NO(err+' — nói lại giúp'+(ms&&X.base.ok?' (tạm dùng '+brName()+')':''))); return; }
+    p.onDone(t?[t]:[]); }
+  this.push=function(b){ if(open) ws.send(b.buffer); else queue.push(b); };
+  this.abort=function(){ if(!done) close(); };
+  this.end=function(){ if(ended) return; ended=true;
+    setTimeout(function(){ self.rec=false; tail=true; if(open && !done) ws.send(''); },300);
+    to=setTimeout(function(){ finish('Soniox không trả lời',60000); },6000); };
+  try{ ws=new WebSocket(SX_URL,['soniox-api-key',sxKey()]); }catch(e){ setTimeout(function(){ finish('Khóa Soniox không hợp lệ',600000); }); return; }
+  ws.binaryType='arraybuffer';
+  ws.onopen=function(){ if(done) return;
+    ws.send(JSON.stringify({model:SX_MODEL,audio_format:'pcm_s16le',sample_rate:rate,num_channels:1,language_hints:['vi'],language_hints_strict:true,context:X.context()}));
+    queue.forEach(function(b){ ws.send(b.buffer); }); queue=[]; open=true; if(tail) ws.send(''); };
+  ws.onmessage=function(m){ if(done) return; var r; try{ r=JSON.parse(m.data); }catch(e){ return; }
+    if(r.error_code){ var M={401:'Khóa Soniox sai hoặc đã thu hồi',402:'Tài khoản Soniox hết tiền',403:'Khóa Soniox không có quyền'}; finish((M[r.error_code]||'Soniox báo lỗi')+' ('+r.error_code+')',M[r.error_code]?600000:60000); return; }
+    non=[]; (r.tokens||[]).forEach(function(t){ if(/^<\w+>$/.test(t.text)) return; (t.is_final?fin:non).push(t); });
+    if(r.finished) finish(); else if(text()) liveText(text()); };
+  ws.onclose=function(){ finish(open?'Mất kết nối Soniox':'Không kết nối được Soniox',60000); };
+}
+function brName(){ return /iP(hone|ad|od)|Macintosh.*Safari/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? 'Safari' : 'trình duyệt'; }
+function engName(){ if(V.engine==='soniox') return V.usable()?'Soniox':brName(); return V.engine==='vosk'?'Vosk':brName(); }
+/* nhãn trên nút GIỮ ĐỂ NÓI: đang dùng bộ nhận diện nào */
+function engTag(){ var e=$('#engTag'); if(!e) return; var sx=V.engine==='soniox', on=sx&&V.usable();
+  e.className='engtag'+(on?' sx':sx?' warn':''); e.textContent=on?'SONIOX':sx?(sxKey()?'SONIOX LỖI · TẠM DÙNG ':'CHƯA CÓ KHÓA SONIOX · ')+brName().toUpperCase():engName().toUpperCase(); }
+function voiceEngine(){ var e=S.settings.voiceEngine||'auto'; if(e==='auto') return sxKey()&&SX.ok?'soniox':SR?'browser':'vosk'; return e; }
 function micUI(){
   var c=$('#micchip'), tx=$('#micText'); if(!c) return;
+  engTag();
   if(chipBusy) return;
   c.className='micchip';
   if(!V.ok){ c.classList.add('warn'); tx.textContent='Máy này không nghe được giọng nói'; return; }
   if(V.loading){ c.classList.add('warn'); tx.textContent='Đang nạp bộ nhận diện…'; return; }
   if(V.blocked){ c.classList.add('warn'); tx.textContent='Micro bị chặn · bấm để thử lại'; return; }
+  if(V.engine==='soniox'){ tx.textContent='Giữ nút để nói'; return; }
   if(V.wantWake){ c.classList.add('live'); tx.textContent='Đang nghe'; c.title='Gọi: '+wakeShow().join(' / '); }
   else tx.textContent=isPhone()?'Bấm để nghe':'Mic tắt · bấm để bật';
 }
@@ -1578,9 +1790,10 @@ function chipMsg(html,cls,ms){
   chipBusy=true; c.className='micchip msg '+cls; tx.innerHTML=html;
   clearTimeout(chipT); chipT=setTimeout(function(){ chipBusy=false; micUI(); },ms||10000);
 }
-function liveHeard(t){ t=String(t||'').replace(TC_RE,'$1thập cẩm'); $('#heardText').textContent=t||'…'; chipMsg(esc(t||'…'),'live',10000); }
+function liveHeard(t){ t=String(t||''); $('#heardText').textContent=t||'…'; chipMsg(esc(t||'…'),'live',10000); var m=$('#micText'); m.scrollTop=m.scrollHeight; }
+function liveText(t){ var e=$('#ovLive'); e.textContent=t; e.scrollTop=e.scrollHeight; }
 function showHeard(raw,cls,msg){
-  raw=String(raw||'').replace(TC_RE,'$1thập cẩm');
+  raw=String(raw||''); // hiện đúng nguyên văn, không sửa chữ
   var h=$('#heardText'); h.textContent='“'+raw+'”'; h.className='';
   var r=$('#heardRes'); r.className='res '+cls; r.textContent=msg; r.title=msg;
   chipMsg(esc(msg)+'<span class="cm-raw">“'+esc(raw)+'”</span>',cls,10000);
@@ -1645,7 +1858,7 @@ function detailHTML(o){
     return '<tr><td class="dq">'+l.qty+'×</td><td>'+esc(name)+(note?'<div class="dn">'+esc(note)+'</div>':'')+'</td><td class="dp">'+money(lineTotal(l))+'</td></tr>';
   }).join('');
   var nb=bowlCount(o.lines), nd=o.lines.filter(function(l){return l.kind==='drink';}).reduce(function(s,l){return s+l.qty;},0);
-  return '<div class="detail"><table>'+rows+'</table><div class="dsum">'+nb+' bát'+(nd?' · '+nd+' đồ uống':'')+(o.takeaway?' · mang đi':'')+(o.time?' · '+esc(o.time):'')+(o.table?' · bàn '+o.table:'')+'<b>'+money(orderTotal(o))+'</b></div></div>';
+  return '<div class="detail"><table>'+rows+'</table><div class="dsum">'+nb+' bát'+(nd?' · '+nd+' đồ uống':'')+(o.takeaway?' · mang đi':'')+(o.time?' · '+esc(o.time):'')+(o.table?' · bàn '+o.table:'')+'<b>'+money(orderTotal(o))+'</b></div>'+saidHTML(o)+'</div>';
 }
 function groupHTML(o,isNew){
   var n=o.people||bowlCount(o.lines), open=!!expanded[o.id];
@@ -1668,7 +1881,7 @@ function cardHTML(o){
   if(o.addon){ var par=S.orders.filter(function(x){return x.id===o.parentId;})[0]; if(par) o.takeaway=par.takeaway; }
   var bd=(o.takeaway?'<span class="bdg">MANG ĐI</span>':'')+(o.addon?'<span class="bdg ad">GỌI THÊM</span>':'');
   return '<div class="card '+(o.takeaway?'tk':'di')+(o.addon?' addon':'')+(isNew?' new':'')+'" data-id="'+o.id+'">'+
-    '<div class="cbody">'+(bd?'<div class="bdgs">'+bd+'</div>':'')+o.lines.map(lineHTML).join('')+(o.table?'<div><span class="tbl">BÀN '+o.table+'</span></div>':'')+(expanded[o.id]?detailHTML(o):'')+'</div>'+
+    '<div class="cbody">'+(bd?'<div class="bdgs">'+bd+'</div>':'')+o.lines.map(lineHTML).join('')+(o.table?'<div><span class="tbl">BÀN '+o.table+'</span></div>':'')+(expanded[o.id]?detailHTML(o):(o.miss&&o.miss.length?saidHTML(o):''))+'</div>'+
     '<button class="btn-pen" data-pen="'+o.id+'" title="Giữ để nói lệnh sửa, thả tay ra là xong">Sửa</button>'+
     '<button class="btn-ok" data-ok="'+o.id+'" title="'+(o.status==='pending'?'Đã làm xong':'Khách đã thanh toán')+'">Xong</button></div>';
 }
@@ -1819,7 +2032,8 @@ function holdStart(e){
     h.voice=true;
     var o=h.id && S.orders.filter(function(x){return x.id===h.id;})[0];
     overlay(true, h.id ? 'SỬA ĐƠN · '+(o?o.lines.map(lineText).join(', '):'') : 'ĐANG NGHE · thả tay ra để chốt');
-    V.pttStart(function(cands){ overlay(false); if(h.id) editByText(h.id,cands); else if(cands && cands.length) handleUtterance(cands,'ptt'); else feedback('(không nghe thấy gì)',NO('Không nghe thấy gì')); });
+    var eng0=engName();
+    V.pttStart(function(cands){ lastEng=eng0; setTimeout(function(){ lastEng=''; }); overlay(false); if(h.id) editByText(h.id,cands); else if(cands && cands.length) handleUtterance(cands,'ptt'); else feedback('(không nghe thấy gì)',NO('Không nghe thấy gì')); });
   },220);
 }
 function endHold(){
@@ -1832,6 +2046,10 @@ function endHold(){
 if(window.PointerEvent){ document.addEventListener('pointerdown',holdStart); document.addEventListener('pointerup',endHold); document.addEventListener('pointercancel',endHold); }
 else { document.addEventListener('touchstart',holdStart,{passive:false}); document.addEventListener('touchend',endHold); document.addEventListener('touchcancel',endHold);
        document.addEventListener('mousedown',holdStart); document.addEventListener('mouseup',endHold); }
+document.addEventListener('submit',function(e){ if(e.target.id!=='sxForm') return; e.preventDefault(); var k=$('#sxKeyIn').value.trim();
+  if(!SX_FMT.test(k)){ toast('Khóa không đúng dạng — chép lại đủ khóa nhé','err'); return; }
+  try{ localStorage.setItem(SX_KEYN,k); }catch(x){ toast('Trình duyệt không cho lưu khóa','err'); return; }
+  S.settings.voiceEngine='auto'; DB.save(); toast('Đã lưu khóa — đang chuyển sang Soniox…'); setTimeout(function(){ location.reload(); },900); });
 document.addEventListener('contextmenu',function(e){ if(e.target.closest('[data-pen],#ptt')) e.preventDefault(); });
 /* =====================================================================
    ADMIN UI
@@ -2003,7 +2221,8 @@ function admSettings(){
   '<div class="hint">Đơn tự ẩn được tính là đã thanh toán và có nhãn “tự ẩn” trong báo cáo. Từ kích hoạt nên dài 2–3 âm tiết, ít gặp trong câu nói thường.</div></form>'+
   '<div style="margin-top:14px"><label class="switch"><input type="checkbox" data-act="demoToggle" '+(st.demo?'checked':'')+'> Chế độ demo — đơn mới không tính vào báo cáo</label></div></div>'+
   '<div class="panel"><h3>Chi nhánh</h3><div class="hint" style="margin-bottom:8px">Mỗi máy bán hàng thuộc một chi nhánh; đơn bán ra được ghi theo chi nhánh đó. Bấm địa chỉ trên cùng để chọn chi nhánh khi xem báo cáo.</div><form id="brForm"><table class="t menu-t"><tr><th>Tên</th><th>Địa chỉ</th><th style="text-align:center">Máy này</th><th></th></tr>'+S.branches.map(function(b){ return '<tr data-bid="'+b.id+'"><td style="width:24%"><input data-bf="name" value="'+esc(b.name)+'"></td><td><input data-bf="address" value="'+esc(b.address)+'" placeholder="Số nhà, đường, phường…"></td><td style="text-align:center"><input type="radio" name="devbr" value="'+b.id+'" '+(b.id===S.deviceBranch?'checked':'')+' style="width:20px;height:20px"></td><td>'+(S.branches.length>1?'<button type="button" class="xbtn" data-delbr="'+b.id+'">✕</button>':'')+'</td></tr>'; }).join('')+'</table><div class="row" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="addBranch">+ Thêm chi nhánh</button><button class="btn pri">Lưu chi nhánh</button></div></form></div>'+
-  '<div class="panel"><h3>Nhận diện giọng nói</h3><div class="formrow"><label>Bộ nhận diện trên máy này<select class="inp" id="engSel" style="width:330px"><option value="auto"'+((st.voiceEngine||'auto')==='auto'?' selected':'')+'>Tự động (đang dùng: '+(voiceEngine()==='vosk'?'Vosk offline':'của trình duyệt')+')</option><option value="browser"'+(st.voiceEngine==='browser'?' selected':'')+(SR?'':' disabled')+'>Của trình duyệt (cần mạng, iPadOS 14.5+)</option><option value="vosk"'+(st.voiceEngine==='vosk'?' selected':'')+'>Vosk offline (chạy trên máy, máy cũ dùng được)</option></select></label><label>Gói tiếng Việt cho Vosk<select class="inp" id="voskSel" style="width:260px"><option value="lite"'+(st.voskFull?'':' selected')+'>Bản nhẹ 18MB (khuyên dùng)</option><option value="full"'+(st.voskFull?' selected':'')+'>Bản đầy đủ 33MB</option></select></label></div><div class="hint">Vosk chỉ nghe các từ có trong menu nên ít nghe nhầm trong quán ồn. Lần đầu tải khoảng 40MB.'+(V.engine==='vosk'&&V.loadMs?' Lần nạp gần nhất: '+Math.round(V.loadMs/1000)+' giây.':'')+'</div></div>'+
+  '<div class="panel"><h3>Nhận diện giọng nói</h3><div class="formrow"><label>Bộ nhận diện trên máy này<select class="inp" id="engSel" style="width:330px"><option value="auto"'+((st.voiceEngine||'auto')==='auto'?' selected':'')+'>Tự động (đang dùng: '+(voiceEngine()==='vosk'?'Vosk offline':voiceEngine()==='soniox'?'Soniox':'của trình duyệt')+')</option><option value="browser"'+(st.voiceEngine==='browser'?' selected':'')+(SR?'':' disabled')+'>Của trình duyệt (cần mạng, iPadOS 14.5+)</option><option value="vosk"'+(st.voiceEngine==='vosk'?' selected':'')+'>Vosk offline (chạy trên máy, máy cũ dùng được)</option><option value="soniox"'+(st.voiceEngine==='soniox'?' selected':'')+(SX.ok?'':' disabled')+'>Soniox (trả phí, cần mạng và khóa)</option></select></label><label>Gói tiếng Việt cho Vosk<select class="inp" id="voskSel" style="width:260px"><option value="lite"'+(st.voskFull?'':' selected')+'>Bản nhẹ 18MB — chỉ nghe từ trong menu</option><option value="full"'+(st.voskFull?' selected':'')+'>Bản đầy đủ 33MB — ghi đủ mọi từ</option></select></label></div><div class="hint">Vosk bản nhẹ ép mọi tiếng về từ có trong menu; bản đầy đủ ghi đúng những gì nghe được nhưng cần máy khỏe hơn. Lần đầu tải khoảng 40MB.'+(V.engine==='vosk'&&V.loadMs?' Lần nạp gần nhất: '+Math.round(V.loadMs/1000)+' giây.':'')+'</div></div>'+
+  '<div class="panel"><h3>Khóa Soniox trên máy này</h3><form id="sxForm"><div class="formrow"><label>'+(sxKey()?'Đã có khóa. Dán khóa mới nếu muốn thay':'Dán khóa API Soniox')+'<input class="inp" id="sxKeyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:330px"></label><button class="btn pri">Lưu khóa</button>'+(sxKey()?'<button type="button" class="btn" data-act="sxDel">Xóa khóa khỏi máy</button>':'')+'</div></form><div class="hint">Khóa chỉ lưu trên máy này, không đồng bộ sang máy khác. Có khóa thì chế độ “Tự động” dùng Soniox. Soniox chỉ nghe lúc giữ nút.</div></div>'+
   '<div class="panel"><h3>Bảo mật</h3><button class="btn" data-act="changePw">Đổi mật khẩu Quản trị</button></div>'+
   '<div class="panel"><h3>Sao lưu / khôi phục</h3><div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn" data-act="backup">Tải file sao lưu (.json)</button><button class="btn" data-act="backupCopy">Sao chép dữ liệu</button><label class="btn" style="display:inline-block">Khôi phục từ file<input type="file" accept=".json,application/json" id="restoreFile" class="hide"></label></div><div class="hint" style="margin-top:6px">Khôi phục sẽ thay toàn bộ dữ liệu hiện tại. Bản chính thức sẽ sao lưu tự động qua Firebase.</div></div>'+
   '<div class="panel"><h3>Dữ liệu mẫu để xem thử báo cáo</h3><div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn ok" data-act="genSample">Nạp dữ liệu mẫu 45 ngày</button>'+(sampleN?'<button class="btn" data-act="delSample">Xóa dữ liệu mẫu ('+sampleN+' đơn)</button>':'')+'<button class="btn dan" data-act="factory">Xóa sạch toàn bộ</button></div><div class="hint" style="margin-top:6px">Dữ liệu mẫu do máy sinh ngẫu nhiên, không phải số liệu thật của quán.</div></div>'+
@@ -2146,12 +2365,13 @@ document.addEventListener('click',function(e){
     case 'pickSalesBranch': pickSalesBranch(); break;
     case 'hidden': hiddenDialog(); break;
     case 'today': todayReport(); break;
+    case 'sxDel': try{ localStorage.removeItem(SX_KEYN); }catch(x){} toast('Đã xóa khóa Soniox — đang tải lại app…'); setTimeout(function(){ location.reload(); },900); break;
     case 'vkSkip': vkProgress(false); V.wantWake=false; micUI(); toast('Đã bỏ qua. Vẫn bán được bằng tay; vào Quản trị → Cài đặt để đổi bộ nhận diện.'); break;
 
     case 'logout': renderStart(); show('start'); break;
     case 'branchPick': branchPicker(); break;
     case 'addBranch': S.branches.push({id:uid(),name:'Cơ sở '+(S.branches.length+1),address:''}); DB.save(); renderAdmin(); break;
-    case 'toggleMic': if(chipBusy){ clearTimeout(chipT); chipBusy=false; micUI(); break; } if(!V.ok){ toast('Trình duyệt này không hỗ trợ nhận diện giọng nói. Hãy dùng Chrome hoặc Safari, hoặc gõ lệnh.'); break; } ac(); V.wake(!V.wantWake); break;
+    case 'toggleMic': if(chipBusy){ clearTimeout(chipT); chipBusy=false; micUI(); break; } if(!V.ok){ toast('Trình duyệt này không hỗ trợ nhận diện giọng nói. Hãy dùng Chrome hoặc Safari, hoặc gõ lệnh.'); break; } ac(); if(V.engine==='soniox') toast('Soniox chỉ nghe khi giữ nút GIỮ ĐỂ NÓI'); V.wake(!V.wantWake); break;
     case 'undo': undo(); break;
     case 'toReport': admTab='report'; renderAdmin(); break;
     case 'repBack': rep.sel=null; renderAdmin(); break;
@@ -2203,9 +2423,10 @@ document.addEventListener('change',function(e){
   window.addEventListener('resize',function(){ if($('#sales').classList.contains('on')) renderSales(); });
 })();
 DB.load(); buildVocab();
-if(voiceEngine()==='vosk') V=VK;
+if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX;
+engTag();
 var __kiosk=null;
-var APP_VER='01/11 22:45';
+var APP_VER='24/12 14:20';
 $('#startNote').innerHTML='Phiên bản '+APP_VER+' · '+(S.pw.hash?'':'Mật khẩu Quản trị bản demo: <b>1234</b> (đổi ngay ở lần đăng nhập đầu) · ')+(V.ok?'Trình duyệt có nhận diện giọng nói':'Trình duyệt này không có nhận diện giọng nói — vẫn dùng được bằng ô gõ lệnh');
 markPhone();
 if(FB.on) FB.boot(); else afterReady();

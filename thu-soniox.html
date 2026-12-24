@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>Thử giọng nói Soniox · Hùng Nhàn 85</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#12171e;color:#eef2f7;font:17px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid #232c38;display:flex;align-items:center;gap:10px}
+h1{font-size:18px;margin:0;flex:1}h1 small{display:block;font-weight:400;font-size:13px;color:#93a0b3}
+main{flex:1;overflow-y:auto;padding:14px 16px;max-width:820px;width:100%;margin:0 auto}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;min-height:44px;background:#263140;color:#eef2f7;font-weight:600;cursor:pointer}
+button.pri{background:#eb9c3c;color:#2a1a05}
+.box{background:#1b232d;border-radius:16px;padding:14px;margin-bottom:12px}
+.box p{margin:0 0 10px;color:#b9c4d3;font-size:15px}
+input{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid #3a4758;background:#0f141a;color:#fff;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.score{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}.score b{font-size:26px}.score span{color:#b9c4d3;font-size:15px}
+.raw{font-size:20px;font-weight:600;overflow-wrap:anywhere}.raw u{text-decoration-color:#ff7b7b;text-decoration-thickness:3px}
+.lines{margin:8px 0;padding:10px 12px;border-radius:12px;background:#e8effe;color:#16202e;font-size:19px;font-weight:700}
+.lines.no{background:#451a1c;color:#ffc4c4;font-size:16px;font-weight:600}
+.lines div+div{margin-top:3px}.lines small{font-weight:600;color:#8a1c1c;font-size:14px;display:block}
+.meta{font-size:13px;color:#93a0b3;margin:6px 0 10px}
+.v{flex:1}.v.on.ok{background:#1f7a46}.v.on.bad{background:#a32d33}
+footer{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #232c38}
+#live{min-height:27px;max-height:110px;overflow-y:auto;text-align:center;font-size:19px;font-weight:600;margin-bottom:8px;overflow-wrap:anywhere}
+#live.err{color:#ff9d9d;font-size:16px}
+#ptt{width:100%;height:104px;border-radius:22px;background:#eb9c3c;color:#2a1a05;font-size:30px;font-weight:800;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;overflow:hidden}
+#ptt.on{background:#263140;color:#fff;box-shadow:inset 0 0 0 3px #eb9c3c}#ptt:disabled{opacity:.4}
+#lv{position:absolute;left:0;bottom:0;height:8px;width:0;background:#3ddc84}
+.hide{display:none!important}
+</style></head><body>
+<header><h1>Thử nghe bằng Soniox <small id="ver">bản thử 24/12 · không tạo đơn thật</small></h1><button id="keyBtn" class="hide">Khóa</button></header>
+<main>
+ <div class="box" id="keyBox"><p>Dán khóa API Soniox. Khóa chỉ lưu trong trình duyệt của máy này và chỉ gửi tới Soniox.</p>
+  <form id="kf"><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Khóa API Soniox" aria-label="Khóa API Soniox"><div class="row"><button class="pri">Lưu khóa</button><button type="button" id="kdel">Xóa khóa khỏi máy</button></div></form></div>
+ <div class="box score"><span><b id="nOk">0</b> đúng</span><span><b id="nBad">0</b> sai</span><span><b id="pc">–</b> chính xác</span><span id="used"></span><button id="copy">Sao chép kết quả</button></div>
+ <div id="list"><div class="box" id="empty"><p style="margin:0">Giữ nút bên dưới, nói như lúc bán hàng, ví dụ “hai bún cá rô không hành, một trà tắc”, rồi thả tay. Sau mỗi câu bấm Đúng hoặc Sai để chấm điểm.</p></div></div>
+</main>
+<footer><div id="live" aria-live="polite"></div><button id="ptt" disabled>GIỮ ĐỂ NÓI<i id="lv"></i></button></footer>
+<script>
+'use strict';
+/* ---------------- utils ---------------- */
+var $ = function(s, r){ return (r||document).querySelector(s); };
+function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36).slice(-5); }
+function pad(n){ return (n<10?'0':'') + n; }
+function ymd(d){ d=new Date(d); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function hm(d){ d=new Date(d); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function money(n){ return Math.round(n||0).toLocaleString('vi-VN') + 'đ'; }
+function kmoney(n){ n=n||0; return n>=1000 ? (Math.round(n/100)/10).toLocaleString('vi-VN')+'k' : n+'đ'; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function cap(s){ s=String(s||''); return s.charAt(0).toUpperCase()+s.slice(1); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+var DAY=86400000;
+var WD=['CN','T2','T3','T4','T5','T6','T7'];
+function dayLabel(k){ var d=new Date(k+'T00:00:00'); return WD[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear(); }
+
+var VI_RE=/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/;
+function stripD(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d'); }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFC').replace(/[.,;:!?"'“”()\[\]\-–—\/\\+*#]+/g,' ').replace(/\s+/g,' ').trim(); }
+
+/* ---------------- default data ---------------- */
+var DB_ALIAS=['đặc biệt','bát đặc biệt','hùng nhàn','đặc biệt hùng nhàn','hùng nhàn 85','đặc biệt hùng nhàn 85','hùng nhàn tám lăm','hùng nhàn tám mươi lăm'];
+var DEFAULT_MENU = {
+  bowls:[
+    {id:'dacbiet',short:'Đặc biệt',name:'Bát đặc biệt Hùng Nhàn 85',price:55000,group:'Bát đặc biệt',aliases:DB_ALIAS.slice()},
+    {id:'cathu',short:'Cá thu',name:'Bún cá thu',price:45000,group:'Bát cá thu',aliases:['cá thu']},
+    {id:'tccathu',short:'Thập cẩm cá thu',name:'Bún thập cẩm cá thu',price:45000,group:'Bát cá thu',aliases:['thập cẩm thu']},
+    {id:'caro',short:'Cá rô',name:'Bún cá rô chiên giòn',price:35000,group:'Bát thường',aliases:['cá rô','rô giòn','cá rô giòn','rô chiên']},
+    {id:'tccaro',short:'Thập cẩm cá rô',name:'Bún thập cẩm cá rô',price:35000,group:'Bát thường',aliases:['thập cẩm rô']},
+    {id:'cabo',short:'Cá bò',name:'Bún cá bò',price:35000,group:'Bát thường',aliases:['cá bò']},
+    {id:'tccabo',short:'Thập cẩm cá bò',name:'Bún thập cẩm cá bò',price:35000,group:'Bát thường',aliases:['thập cẩm bò']},
+    {id:'cabong',short:'Cá bống',name:'Bún cá bống',price:35000,group:'Bát thường',aliases:['cá bống','bống']},
+    {id:'tccabong',short:'Thập cẩm cá bống',name:'Bún thập cẩm cá bống',price:35000,group:'Bát thường',aliases:['thập cẩm bống']},
+    {id:'thapcam',short:'Thập cẩm',name:'Bún thập cẩm',price:35000,group:'Bát thường',aliases:['thập cẩm','bát thập cẩm']},
+    {id:'custom',short:'Tự chọn',name:'Bát khách tự chọn',price:35000,group:'Khác',aliases:['tự chọn','bát tự chọn','custom']}
+  ],
+  drinks:[
+    {id:'samdua',name:'Trà sâm dứa',price:5000,unit:'cốc',aliases:['sâm dứa','trà sâm'],variants:[]},
+    {id:'tratac',name:'Trà tắc',price:10000,unit:'cốc',aliases:['tắc','trà quất'],variants:[]},
+    {id:'nuocngot',name:'Nước ngọt',vonly:true,price:15000,unit:'chai',aliases:[],variants:['coca','pepsi','7up','sting','fanta','bò húc','mirinda']},
+    {id:'nuocloc',name:'Nước lọc',price:10000,unit:'chai',aliases:['nước suối','nước khoáng','lavie','aquafina'],variants:[]},
+    {id:'bia',name:'Bia',price:15000,unit:'lon',aliases:[],variants:['hà nội','tiger','sài gòn','heineken','trúc bạch']},
+    {id:'ruou',name:'Rượu',price:30000,unit:'chai',aliases:[],variants:['rượu nếp']}
+  ],
+  toppings:[
+    {id:'chatron',name:'Chả tròn',price:10000,aliases:['chả viên']},
+    {id:'chadai',name:'Chả dài',price:10000,aliases:['chả cây','chả que']},
+    {id:'cha',name:'Chả',price:10000,aliases:[]},
+    {id:'tro',name:'Cá rô',price:10000,aliases:[]},
+    {id:'tthu',name:'Cá thu',price:15000,aliases:[]},
+    {id:'tbun',name:'Bún',price:5000,aliases:[]},
+    {id:'tbanhda',name:'Bánh đa',price:5000,aliases:[]},
+    {id:'hanh',name:'Hành',price:0,aliases:[]},
+    {id:'rau',name:'Rau',price:0,aliases:['rau sống']},
+    {id:'ot',name:'Ớt',price:0,aliases:[]},
+    {id:'cay',name:'Cay',price:0,aliases:[]},
+    {id:'gia',name:'Giá',price:0,aliases:['giá đỗ']},
+    {id:'chanh',name:'Chanh',price:0,aliases:[]},
+    {id:'mamtom',name:'Mắm tôm',price:0,aliases:['mắm']},
+    {id:'nuoc',name:'Nước',price:0,aliases:['nước dùng']},
+    {id:'domung',name:'Dọc mùng',price:0,aliases:['dọc']},
+    {id:'cachua',name:'Cà chua',price:0,aliases:[]}
+  ]
+};
+function defaults(){
+  return {
+    ver:1,
+    menu:clone(DEFAULT_MENU),
+    orders:[],
+    specials:[
+      {id:'s1',name:'Lễ Quốc khánh 2/9 (mẫu)',from:'2026-09-01',to:'2026-09-02',mode:'plusK',value:5,prices:{}},
+      {id:'s2',name:'Tết Nguyên đán (mẫu)',from:'2027-02-05',to:'2027-02-10',mode:'plusK',value:10,prices:{}}
+    ],
+    settings:{autoHideMin:60,wakeWord:'ơi bếp, bếp ơi, chị nghĩa ơi',demo:false},
+    pw:{hash:null,mustChange:true},
+    counter:{date:'',n:0},
+    branches:[{id:'cs1',name:'CS1',address:'55B Phan Đăng Lưu'},{id:'cs2',name:'CS2',address:'59 Trần Nhân Tông'}],
+    deviceBranch:'cs1'
+  };
+}
+
+
+/* ---------------- menu lookups & pricing ---------------- */
+function bowlById(id){ return S.menu.bowls.filter(function(b){return b.id===id;})[0]; }
+function drinkById(id){ return S.menu.drinks.filter(function(b){return b.id===id;})[0]; }
+function topById(id){ return S.menu.toppings.filter(function(b){return b.id===id;})[0]; }
+function topByName(n){ var k=norm(n); return S.menu.toppings.filter(function(t){return norm(t.name)===k;})[0]; }
+function groups(){ var g=[]; S.menu.bowls.forEach(function(b){ if(g.indexOf(b.group)<0) g.push(b.group); }); return g; }
+function specialOn(date){ var d=ymd(date); return S.specials.filter(function(s){ return s.from<=d && d<=s.to; })[0]; }
+function priceFor(item, kind, date){
+  var p=+item.price||0, sp=specialOn(date||Date.now());
+  if(!sp) return p;
+  if(sp.mode==='custom'){ var v=sp.prices && sp.prices[item.id]; return (v!==undefined && v!==null && v!=='') ? +v : p; }
+  if(kind!=='bowl') return p;
+  if(sp.mode==='plusK') return p + (+sp.value||0)*1000;
+  if(sp.mode==='plusPct') return Math.round(p*(1+(+sp.value||0)/100)/1000)*1000;
+  return p;
+}
+function lineUnit(l){ return (l.base||0) + (l.mods||[]).reduce(function(s,m){ return s + (m.t==='add' ? (m.price||0) : 0); },0); }
+function lineTotal(l){ return l.qty*lineUnit(l); }
+function orderTotal(o){ return o.lines.reduce(function(s,l){ return s+lineTotal(l); },0); }
+
+/* =====================================================================
+   BỘ HIỂU ĐƠN — so khớp theo menu, không bao giờ bịa món
+   ===================================================================== */
+var KWS=[];
+function kw(type,list,ref){ list.forEach(function(p){ KWS.push([type,p,ref]); }); }
+kw('NOODLE',['bún'],'bún'); kw('NOODLE',['bánh đa','bánh đa đỏ'],'bánh đa');
+kw('UNIT',['bát','tô','suất','phần','cốc','ly','chai','lon','cái','đĩa']);
+kw('NO',['không','bỏ','đừng','khỏi','không có','không lấy','không cho','không bỏ']);
+kw('LESS',['ít','bớt']); kw('MORE',['nhiều','đậm']);
+kw('ADD',['thêm','cho thêm','gọi thêm','lấy thêm','kèm','kèm thêm','thêm cho']);
+kw('REPLACE',['thay','thay cho','thay vì','đổi']);
+kw('TAKE',['mang đi','mang về','gói','gói về','gói mang về','đóng hộp','mang','đem về','đem đi','cầm về','take away']);
+kw('EATIN',['ăn tại quán','tại quán','ăn ở đây','ngồi ăn','ăn tại chỗ','ở đây','ăn tại đây','tại đây','ăn tại bàn']);
+kw('ALL',['đều','tất cả','cả hai','cả ba','toàn bộ']);
+kw('SIDE',['riêng','để riêng']);
+kw('OOPS',['nhầm','à nhầm','nhầm rồi','ấy nhầm','à không','ấy không','à không phải','nói lại']);
+kw('CANCEL',['hủy','huỷ','hủy bỏ','huỷ bỏ','xóa đơn','xoá đơn']);
+kw('EDIT',['sửa','chữa','sửa lại']); kw('TO',['thành','sang']);
+kw('ORDER',['đơn','đơn số','order','số']);
+kw('SEP',['và','với','rồi','còn','cộng']);
+kw('PRICEU',['k','nghìn','ngàn','đồng','nghìn đồng','ngàn đồng','ka']);
+kw('FILL',['cho','em','anh','chị','cô','chú','nhé','nha','nhá','ạ','à','ừ','lấy','gọi','làm','của','là','có','thì','ơi','đi','nữa','luôn','giúp','khách','vẫn','vào','ra','chút','một chút','này','ăn','trong đó','lại','với lại','mỗi loại','ấy']);
+
+var FIX=[['bùn','bún'],['buồn','bún'],['bủn','bún'],['bánh đá','bánh đa'],['banh đa','bánh đa'],['trả','chả'],['chà','chả'],['bánh da','bánh đa'],['bánh đà','bánh đa'],['bánh dá','bánh đa'],['cá rổ','cá rô'],['cá rồ','cá rô'],['cá rộ','cá rô'],['cá bóng','cá bống'],['cá bông','cá bống'],['cô ca','coca'],['côca','coca'],['coca cola','coca'],['cocacola','coca'],['bẩy','bảy'],['seven up','7up'],['7 up','7up'],['bảy úp','7up'],['ơi bết','ơi bếp'],['ơi bép','ơi bếp'],['ơi bể','ơi bếp'],['hoành','hành'],['thập cấm','thập cẩm'],['thập cẫm','thập cẩm']];
+function applyFix(s){
+  for(var r=0;r<2;r++) FIX.forEach(function(f){ s=(' '+s+' ').split(' '+f[0]+' ').join(' '+f[1]+' ').trim(); });
+  return s;
+}
+
+var NUMW={'một':1,'mốt':1,'hai':2,'ba':3,'bốn':4,'tư':4,'năm':5,'lăm':5,'sáu':6,'bảy':7,'tám':8,'chín':9,'mười':10};
+var NUMS={}; Object.keys(NUMW).forEach(function(k){ NUMS[stripD(k)]=NUMW[k]; });
+function parseNum(w,i,strip){ // có hàng trăm: "một trăm hai mươi", "hai trăm linh năm"
+  var r=parseNum0(w,i,strip); if(!r) return null;
+  var T=strip?'tram':'trăm';
+  if(r.n<10 && w[i+r.L]===T){
+    var n=r.n*100, L=r.L+1, lk=strip?['linh','le']:['linh','lẻ'];
+    if(lk.indexOf(w[i+L])>=0){ var d=parseNum0(w,i+L+1,strip); if(d && d.n<10){ n+=d.n; L+=1+d.L; } }
+    else { var t=parseNum0(w,i+L,strip); if(t && t.n<100){ n+=t.n; L+=t.L; } }
+    return {n:n,L:L};
+  }
+  return r;
+}
+function parseNum0(w,i,strip){
+  var T=strip?NUMS:NUMW, a=w[i]; if(a==null) return null;
+  if(/^\d+$/.test(a)) return {n:+a,L:1};
+  var muoi=strip?'muoi':'mười', muoi2=strip?'muoi':'mươi';
+  if(a===muoi){ var b=T[w[i+1]]; if(b && b<10) return {n:10+b,L:2}; return {n:10,L:1}; }
+  var v=T[a]; if(!v) return null;
+  if(v<10 && w[i+1]===muoi2){ var c=T[w[i+2]]; if(c && c<10) return {n:v*10+c,L:3}; return {n:v*10,L:2}; }
+  return {n:v,L:1};
+}
+
+var VOC={P:{},S:{},max:1,size:0};
+function buildVocab(){
+  var P={},Sm={},max=1,size=0;
+  function put(m,k,ent){ var a=m[k]||(m[k]=[]); if(!a.some(function(x){return x.type===ent.type&&x.ref===ent.ref&&x.variant===ent.variant;})) a.push(ent); }
+  function add(text,type,ref,variant){
+    var k=norm(text); if(!k) return; var ent={type:type,ref:ref,variant:variant};
+    if(!P[k]) size++;
+    put(P,k,ent); put(Sm,stripD(k),ent); max=Math.max(max,k.split(' ').length);
+  }
+  KWS.forEach(function(x){ add(x[1],x[0],x[2]); });
+  S.menu.bowls.forEach(function(b){
+    add(b.name,'DISH',b.id);
+    var n=norm(b.name), short=n.replace(/^(bún|bát) /,'');
+    if(short!==n) add(short,'DISH',b.id);
+    if(b.short) add(b.short,'DISH',b.id);
+    (b.aliases||[]).forEach(function(a){ add(a,'DISH',b.id); });
+  });
+  S.menu.drinks.forEach(function(d){
+    var names=[d.name].concat(d.aliases||[]);
+    names.forEach(function(a){ add(a,'DRINK',d.id); });
+    (d.variants||[]).forEach(function(v){ add(v,'DRINK',d.id,v); names.forEach(function(a){ add(a+' '+v,'DRINK',d.id,v); }); });
+  });
+  S.menu.toppings.forEach(function(t){ add(t.name,'TOP',t.id); (t.aliases||[]).forEach(function(a){ add(a,'TOP',t.id); }); });
+  VOC={P:P,S:Sm,max:max,size:size};
+  return size;
+}
+
+function tokenize(s){
+  var strip=!VI_RE.test(s);
+  var words=s.split(' ').filter(Boolean), kws=strip?words.map(stripD):words, M=strip?VOC.S:VOC.P, out=[], i=0;
+  while(i<words.length){
+    var pk=kws[i].match(/^(\d+)(k|nghin|ngan|nghìn|ngàn|d|đ)$/);
+    if(pk){ out.push({text:words[i],e:[{type:'NUM'}],n:+pk[1],price:true}); i++; continue; }
+    var best=null;
+    for(var L=Math.min(VOC.max,words.length-i);L>=1;L--){ var e=M[kws.slice(i,i+L).join(' ')]; if(e){ best={L:L,e:e}; break; } }
+    var num=parseNum(kws,i,strip);
+    if(num && (!best || best.L<=num.L)){ out.push({text:words.slice(i,i+num.L).join(' '),e:[{type:'NUM'}],n:num.n}); i+=num.L; continue; }
+    if(best){ out.push({text:words.slice(i,i+best.L).join(' '),e:best.e}); i+=best.L; continue; }
+    out.push({text:words[i],e:[{type:'UNK'}]}); i++;
+  }
+  return out;
+}
+function is(t,ty){ return !!t && t.e.some(function(x){return x.type===ty;}); }
+function ent(t,ty){ return t.e.filter(function(x){return x.type===ty;})[0]; }
+var MODK={NO:'no',LESS:'less',MORE:'more',ADD:'add'};
+function modKind(t){ for(var k in MODK) if(is(t,k)) return MODK[k]; return null; }
+
+function makeBowl(b,qty,noodle,date){ return {id:uid(),kind:'bowl',itemId:b.id,name:b.name,short:b.short||autoShort(b.name),group:b.group,qty:qty,noodle:noodle||'bún',mods:[],base:priceFor(b,'bowl',date)}; }
+function makeDrink(d,qty,variant,date){ return {id:uid(),kind:'drink',itemId:d.id,name:d.name,group:'Đồ uống',unit:d.unit,qty:qty,variant:variant||'',mods:[],base:priceFor(d,'drink',date)}; }
+function makeExtra(m){ var tp=topByName(m.name); return {id:uid(),kind:'extra',itemId:tp?tp.id:'',name:'Thêm '+m.name.toLowerCase(),qty:m.q||1,mods:[],base:tp?(+tp.price||0):0}; }
+function cloneLine(l){ var c=clone(l); c.id=uid(); delete c._explicit; return c; }
+
+/* "cá rô hai bát cá thu một bát", "bia hai lon": số lượng nói SAU tên món → đưa lên trước */
+function postQty(toks){
+  var seq=[],i;
+  function item(t){ return is(t,'DISH')||is(t,'DRINK'); }
+  for(i=0;i<toks.length;i++){ var t=toks[i], nx=toks[i+1];
+    if(is(t,'REPLACE')||is(t,'OOPS')||is(t,'EDIT')||is(t,'TO')) return toks;
+    if(is(t,'NUM')){ if(t.price || (nx&&is(nx,'PRICEU')) || t.n>=1000) continue; var unit=nx&&is(nx,'UNIT'), af=toks[i+(unit?2:1)];
+      if(af && !unit && is(af,'TOP') && !item(af)) continue;       // "thêm hai chả"
+      if(af && (is(af,'NOODLE') || modKind(af))) return toks;      // "hai cá rô, một bát không hành"
+      if(!unit && t.n>10) return toks; seq.push({n:1,i:i,unit:unit}); }
+    else if(item(t)){ if(i && modKind(toks[i-1]) && is(t,'TOP')) continue; seq.push({i:i}); } }
+  if(!seq.length || seq.length%2) return toks;
+  for(i=0;i<seq.length;i++) if(!!seq[i].n!==(i%2===1)) return toks;
+  var out=[], mv={}, drop={};
+  for(i=0;i<seq.length;i+=2){ var at=seq[i].i; if(at && is(toks[at-1],'NOODLE')) at--; var q=seq[i+1]; mv[at]=q; drop[q.i]=1; if(q.unit) drop[q.i+1]=1; }
+  for(i=0;i<toks.length;i++){ if(mv[i]){ out.push(toks[mv[i].i]); out.push({text:'bát',e:[{type:'UNIT'}]}); } if(!drop[i]) out.push(toks[i]); }
+  return out;
+}
+/* phân tích một chuỗi token thành các dòng món */
+function parseItems(toks,ctx){
+  ctx=ctx||{}; var date=ctx.date||Date.now(); toks=postQty(toks);
+  var pool=null, all=false, wait=[];
+  var items=[],orphan=[],last=ctx.last||null,pq=null,pn=null,mode=null,mq=null,kwAt=-1,take=false,eat=false,pprice=null,pn4=false;
+  function applyPrice(l){ if(pprice!=null && l){ l.base=pprice; l.price=pprice; pprice=null; } }
+  function skip(j){ while(j<toks.length && (is(toks[j],'FILL')||is(toks[j],'UNIT'))) j++; return j; }
+  function split(){ if(pq==null || !last) return; var n=pq; pq=null;
+    // "hai cá rô, một bát không hành, một bát nhiều rau": lấy tiếp từ phần bát chưa ghi chú
+    if(pool && pool!==last && pool.qty>=n){ if(pool.qty===n){ last=pool; pool=null; return; } last=pool; }
+    if(last.qty>n){ last.qty-=n; var c=cloneLine(last); c.qty=n; items.push(c); last=c; } }
+  function lastMod(){ var it=items[items.length-1]; if(last) it=last; return it && it.mods[it.mods.length-1]; }
+  function addMod(name,price){
+    if(all && mode){ var bs=items.filter(function(x){ return x.kind==='bowl'; }); if(bs.length){ var keep=last, md=mode; all=false; bs.forEach(function(x){ last=x; mode=md; addMod(name,price); }); last=keep; all=true; return; } }
+    var m={t:mode,name:name,price:mode==='add'?(price||0)*(mq||1):0}; if(mode==='add' && mq>1) m.q=mq;
+    if(last){ if(!last.mods.some(function(x){return x.t===m.t&&x.name===m.name;})) last.mods.push(m); } else orphan.push(m);
+  }
+  for(var i=0;i<toks.length;i++){
+    var t=toks[i];
+    if(is(t,'TOP') && ent(t,'TOP').ref==='gia' && toks[i+1] && is(toks[i+1],'NUM') && !(mode && kwAt===i-1)) continue; // "giá 50 nghìn" = giá tiền, không phải giá đỗ
+    if(is(t,'NUM')){
+      // "1 bún thập cẩm 40k", "40 nghìn", "40.000đ" → giá riêng của món đó (giá mỗi bát)
+      var nx1=toks[i+1], isPrice=t.price || (nx1 && is(nx1,'PRICEU')) || (t.n>=1000 && t.n<=2000000);
+      if(isPrice){ var amt=t.n<1000?t.n*1000:t.n; if(nx1 && is(nx1,'PRICEU')) i++; if(mode==='add'){ var jt=skip(i+1); // "thêm 10 nghìn chả" = tiền topping, không phải giá bát
+          if(toks[jt] && is(toks[jt],'TOP')){ mq=null; addMod(topById(ent(toks[jt],'TOP').ref).name,amt); i=jt; } else { mq=null; addMod(kmoney(amt),amt); } mode=null; continue; }
+        var tg=items[items.length-1];
+        if(tg && pq==null){ tg.base=amt; tg.price=amt; } else pprice=amt; mode=null; continue; }
+      // Trình duyệt hay nghe "bún" thành "bốn"/"4": số 4 đứng SÁT trước tên món → là "bún", không phải 4 bát.
+      // ("4 bát bún thập cẩm" → "4 bát 4 thập cẩm" vẫn ra 4 bát; muốn gọi 4 bát thì nói "bốn bát…" / "bốn bún…")
+      if(t.n===4 && !t.price && nx1 && is(nx1,'DISH') && !mode && /^(4|bốn|bon)$/i.test(t.text) && !/^(bát|tô|suất|phần|bún|bánh đa|bat|to|suat|phan|bun|banh da)( |$)/i.test(nx1.text)){ pn='bún'; pn4=true; continue; }
+      var j=skip(i+1);
+      if(mode && toks[j] && is(toks[j],'TOP') && !is(toks[j],'DISH') && !is(toks[j],'DRINK')){ mq=t.n; continue; }
+      pq=t.n; mode=null; continue;
+    }
+    if(is(t,'TAKE')){ take=true; continue; }
+    if(is(t,'EATIN')){ eat=true; continue; }
+    if(is(t,'SEP')){ mode=null; continue; }
+    if(is(t,'ALL')){ all=true; mode=null; continue; }
+    if(is(t,'OOPS')){ // "hai cá rô à nhầm ba cá rô", "ba cá rô à nhầm hai bát"
+      var jo=skip(i+1), no=toks[jo], neg=/không$/.test(t.text);
+      if(neg && no && !is(no,'NUM') && !is(no,'DISH') && !is(no,'DRINK') && !is(no,'NOODLE')){ mode='no'; mq=null; kwAt=i; continue; }
+      if(!no || !items.length) continue;
+      var li=items[items.length-1], j3=jo, qn=null; if(is(no,'NUM')){ qn=no.n; j3=skip(jo+1); }
+      if(toks[j3] && is(toks[j3],'NOODLE')){ var j4=skip(j3+1); if(toks[j4] && is(toks[j4],'DISH')) j3=j4; }
+      if(toks[j3] && (is(toks[j3],'DISH')||is(toks[j3],'DRINK'))){ items.pop(); if(qn==null) pq=li.qty; last=items.filter(function(x){return x.kind==='bowl';}).pop()||null; pool=last; }
+      else if(qn!=null && !(toks[j3] && is(toks[j3],'NOODLE'))){ li.qty=qn; i=j3-1; }
+      mode=null; continue; }
+    if(is(t,'SIDE')){ var pm=lastMod(), pt=toks[i-1]; // "rau riêng", "để riêng bún"
+      if(pt && is(pt,'TOP') && !is(pt,'DISH') && pm && pm.t==='mix'){ pm.t='side'; continue; }
+      if(pt && is(pt,'NOODLE') && last){ last.mods.push({t:'side',name:cap(ent(pt,'NOODLE').ref),price:0}); continue; }
+      mode='side'; mq=null; kwAt=i; continue; }
+    var mk=modKind(t);
+    if(mk==='more'||mk==='less'){ var lm=lastMod(), pt2=toks[i-1], nt2=toks[i+1]; // "cay nhiều"
+      if(lm && lm.t==='mix' && pt2 && is(pt2,'TOP') && !(nt2 && (is(nt2,'TOP')||is(nt2,'NOODLE')||is(nt2,'UNK')))){ lm.t=mk; continue; } }
+    if(mk){ if(pq!=null) split(); mode=mk; mq=null; kwAt=i; continue; }
+    if(is(t,'FILL')||is(t,'UNIT')) continue;
+    if(is(t,'UNK')){ // "thêm trứng", "không mỡ", "ít đá": không có trong menu → vẫn ghi chú đúng chữ cho bếp
+      var pk=i-1; while(pk>=0 && is(toks[pk],'FILL')) pk--;
+      if(mode && pk===kwAt && items.length){ var ph=t.text; while(toks[i+1] && is(toks[i+1],'UNK') && ph.split(' ').length<3) ph+=' '+toks[++i].text;
+        var it0=items[items.length-1], kl=last; if(it0.kind==='drink') last=it0; addMod(cap(ph),0); last=kl; mode=null; }
+      continue; }
+    if(mode && is(t,'TOP')){
+      var both=is(t,'DISH')||is(t,'DRINK'), p=i-1;
+      while(p>=0 && (is(toks[p],'FILL')||is(toks[p],'UNIT')||is(toks[p],'NUM'))) p--;
+      if(!both || p===kwAt){ var tp=topById(ent(t,'TOP').ref); addMod(tp.name,+tp.price||0); continue; }
+    }
+    if(mode && is(t,'NOODLE')){ addMod(cap(ent(t,'NOODLE').ref),0); continue; }
+    /* Topping đứng sau tên món, không có "thêm": trộn vào cùng bát ("cá rô chả tròn" = 1 bát cá rô + chả tròn).
+       Topping đứng sau số lượng / chữ "bát": là một bát riêng ("một bát chả tròn"). */
+    if(!mode && is(t,'TOP') && !is(t,'DISH') && !is(t,'DRINK') && !is(t,'NOODLE')){
+      var tpx=topById(ent(t,'TOP').ref), pv=i-1; while(pv>=0 && is(toks[pv],'FILL')) pv--;
+      var afterUnit = pv>=0 && is(toks[pv],'UNIT');
+      if(pq!=null || afterUnit){
+        var jn=skip(i+1);
+        if(toks[jn] && is(toks[jn],'DISH')){ // "một chả tròn cá rô" → bát cá rô trộn chả tròn
+          var bd=bowlById(ent(toks[jn],'DISH').ref); var lb=makeBowl(bd,pq||1,pn,date); lb._explicit=(pq!=null); lb.mods.push({t:'mix',name:tpx.name,price:0}); items.push(lb); last=lb; pq=null; pn=null; i=jn; continue;
+        }
+        var cb=bowlById('custom')||S.menu.bowls[S.menu.bowls.length-1];
+        var lc=makeBowl(cb,pq||1,pn,date); lc.short='Bát '+tpx.name.toLowerCase(); lc._explicit=(pq!=null); items.push(lc); last=lc; pq=null; pn=null; continue;
+      }
+      if(last && pv>=0 && (is(toks[pv],'DISH')||is(toks[pv],'TOP')||is(toks[pv],'NOODLE'))){ if(!last.mods.some(function(x){return x.name===tpx.name;})) last.mods.push({t:'mix',name:tpx.name,price:0}); continue; }
+      continue;
+    }
+    if(is(t,'NOODLE')){
+      var nd=ent(t,'NOODLE').ref, j2=skip(i+1), nx=toks[j2];
+      if(nx && is(nx,'REPLACE')){ if(pq!=null) split(); if(last) last.noodle=nd; var k=skip(j2+1); i=(toks[k]&&is(toks[k],'NOODLE'))?k:j2; continue; }
+      if(nx && is(nx,'DISH')){ pn=nd; continue; }
+      if(pq!=null && (!last || last.qty<=pq) && !(pool && pool!==last)){ // "hai bún một bánh đa cá rô"
+        var z=j2, okz=false; while(toks[z] && is(toks[z],'NUM')){ z=skip(z+1); if(!(toks[z] && is(toks[z],'NOODLE'))) break; z=skip(z+1); if(toks[z] && is(toks[z],'DISH')){ okz=true; break; } if(toks[z] && is(toks[z],'SEP')) z=skip(z+1); }
+        if(okz){ wait.push({q:pq,nd:nd}); pq=null; continue; } }
+      if(pq!=null) split(); if(last){ if(last._b4 && nd==='bánh đa'){ last.qty=4; } last.noodle=nd; } continue;
+    }
+    if(is(t,'DISH')){
+      var b=bowlById(ent(t,'DISH').ref); if(!b) continue;
+      all=false; wait.forEach(function(x){ var w0=makeBowl(b,x.q,x.nd,date); w0._explicit=true; items.push(w0); }); wait=[];
+      var l=makeBowl(b,pq||1,pn,date); l._explicit=(pq!=null); if(pn4){ l._b4=true; pn4=false; } applyPrice(l); if(ctx.order && orphan.length){ orphan.forEach(function(m){ l.mods.push(m); }); orphan.length=0; } items.push(l); last=l; pool=l; pq=null; pn=null; mode=null; continue;
+    }
+    if(is(t,'DRINK')){
+      var e=ent(t,'DRINK'), d=drinkById(e.ref); if(!d) continue;
+      var dl=makeDrink(d,pq||1,e.variant,date); applyPrice(dl); items.push(dl); pq=null; mode=null; continue;
+    }
+  }
+  return {items:items,orphan:orphan,take:take,eat:eat};
+}
+
+function addModTo(l,m){
+  if(m.t==='no'){ var n=l.mods.length; l.mods=l.mods.filter(function(x){ return !((x.t==='add'||x.t==='mix')&&x.name===m.name); }); if(l.mods.length<n) return; }
+  if(!l.mods.some(function(x){return x.t===m.t&&x.name===m.name;})) l.mods.push(clone(m));
+}
+function splitOff(o,l,n){ l.qty-=n; var c=cloneLine(l); c.qty=n; o.lines.splice(o.lines.indexOf(l)+1,0,c); return c; }
+function removeQty(o,ls,q){
+  if(q==null){ ls.forEach(function(l){ o.lines.splice(o.lines.indexOf(l),1); }); return; }
+  ls=ls.slice();
+  while(q>0 && ls.length){ var l=ls.pop(), take=Math.min(q,l.qty); l.qty-=take; q-=take; if(l.qty<=0) o.lines.splice(o.lines.indexOf(l),1); }
+}
+function OK(msg){ return {ok:true,msg:msg}; }
+function NO(msg){ return {ok:false,msg:msg}; }
+
+
+/* Trình duyệt hay nghe "thập cẩm" thành "10 cẩm", "tập cẩm", "thấp cẩm"... → sửa lại trước khi phân tích */
+var TC_RE=/(^| )(10|mười|muoi|thập|thap|tập|tap|thấp|thạp|thắp|thâp|tháp)( |-)(cẩm|cam|cẩn|cảm|cấm|cẫm|cầm|kẩm|cẩm\.)(?= |$)/gi;
+var TC_A={'10':1,'muoi':1,'thap':1,'tap':1,'tham':1,'thac':1,'that':1,'thaps':1},
+    TC_B={'cam':1,'can':1,'kam':1,'kham':1,'cang':1,'cap':1,'gam':1,'cammm':1};
+function fixThapCam(s){
+  s=s.replace(TC_RE,'$1thập cẩm');
+  // so khớp bỏ dấu: "10 câm", "mười khẩm", "10cẩm", "thâp cam"...
+  var w=s.split(' '), out=[];
+  for(var i=0;i<w.length;i++){
+    var a=stripD(w[i]).toLowerCase(), b=w[i+1]!=null?stripD(w[i+1]).toLowerCase():'';
+    var glued=a.match(/^(10|muoi|thap|tap)(cam|can|kam|kham)$/);
+    if(glued){ out.push('thập','cẩm'); continue; }
+    if(TC_A[a] && TC_B[b]){ out.push('thập','cẩm'); i++; continue; }
+    out.push(w[i]);
+  }
+  return out.join(' ');
+}
+var NEAR=[
+  {a:/^(cá|ca|cà|cả)$/, m:{ro:'rô',do:'rô',gio:'rô',go:'rô',zo:'rô',roi:'rô',doi:'rô',thu:'thu',thuu:'thu',bo:'bò',bong:'bống',bon:'bống',bom:'bống'}, k:'cá'},
+  {a:/^(trà|tra|chà)$/, m:{tac:'tắc',tat:'tắc',tach:'tắc',chac:'tắc'}, k:'trà'},
+  {a:/^(chả|trả|chà|cha|tra)$/, m:{tron:'tròn',trong:'tròn',chon:'tròn',trom:'tròn',dai:'dài',day:'dài',giai:'dài',zai:'dài'}, k:'chả'}];
+function fixNear(s){
+  var w=s.split(' ');
+  for(var i=0;i+1<w.length;i++) for(var n=0;n<NEAR.length;n++){ var N=NEAR[n]; if(!N.a.test(w[i])) continue; var x=stripD(w[i+1]);
+    if(!Object.prototype.hasOwnProperty.call(N.m,x)) continue;
+    if(w[i+1]==='bỏ' && w[i+2]) continue;                       // "cá bỏ hành" = bỏ hành
+    if((x==='roi'||x==='doi'||x==='do') && /^(thu|bò|bống)$/.test(w[i+2]||'')) continue;
+    w[i]=N.k; w[i+1]=N.m[x]; break; }
+  return w.join(' ');
+}
+function prep(raw){ var s=fixThapCam(norm(String(raw||'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*(đ|vnđ|vnd)(?![a-zà-ỹ])/gi,'$1 đồng'))); if(VI_RE.test(s)) s=fixNear(applyFix(s)); return s; }
+function lev(a,b){
+  if(Math.abs(a.length-b.length)>1) return 2; var d=[],i,j;
+  for(i=0;i<=a.length;i++){ d[i]=[i]; } for(j=0;j<=b.length;j++) d[0][j]=j;
+  for(i=1;i<=a.length;i++) for(j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length];
+}
+var OI_LIKE=['oi','hoi','ui','doi','voi','loi','oii','ơi'];
+function wmatch(w,x){ if(w===x) return true; if(w==='oi') return OI_LIKE.indexOf(x)>=0; return w.length>=3 && x.length>=2 && lev(w,x)<=1; }
+/* thêm câu gọi "chị nghĩa ơi" vào dữ liệu cũ (chỉ thêm 1 lần; nếu chủ quán xoá trong Cài đặt thì thôi) */
+/* thêm món mới vào menu đang dùng (1 lần; chủ quán xoá trong Menu thì thôi) */
+function ensureMenu(){
+  if(S.settings.tcAdded) return;
+  if(!S.menu.bowls.some(function(b){return b.id==='thapcam';})){ var ci=S.menu.bowls.map(function(b){return b.id;}).indexOf('custom'); var tc=clone(DEFAULT_MENU.bowls.filter(function(b){return b.id==='thapcam';})[0]); S.menu.bowls.splice(ci<0?S.menu.bowls.length:ci,0,tc); }
+  S.settings.tcAdded=true;
+}
+function ensureWake(){
+  ensureMenu();
+  if(S.settings.wakeAdded2) return;
+  var w=String(S.settings.wakeWord||'');
+  if(!/ngh[iĩ]a/i.test(w)) S.settings.wakeWord=(w?w+', ':'')+'chị nghĩa ơi';
+  S.settings.wakeAdded2=true;
+}
+function wakeShow(){ return String(S.settings.wakeWord||'').split(',').map(function(x){return cap(x.trim());}).filter(Boolean); }
+function wakeList(){ return String(S.settings.wakeWord||'').split(',').map(function(p){ return stripD(norm(p)).split(' ').filter(Boolean); }).filter(function(a){return a.length;}); }
+/* tìm từ kích hoạt ở bất kỳ đâu trong câu, chấp nhận nghe hơi lệch (bếp/bết/bép, ơi/hơi/ời…).
+   strict=false: chỉ nghe được chữ "bếp" ở đầu câu — chỉ lên đơn nếu câu khớp menu, không thì im lặng bỏ qua */
+function findWake(words){
+  var K=words.map(stripD), L=wakeList(); if(!L.length) return {end:0,strict:true};
+  for(var k=0;k<K.length;k++) for(var a=0;a<L.length;a++){ var w=L[a]; if(k+w.length<=K.length && w.every(function(x,j){return wmatch(x,K[k+j]);})) return {end:k+w.length,strict:true}; }
+  for(var k2=0;k2<Math.min(2,K.length);k2++) for(var b=0;b<L.length;b++){ var core=L[b].slice().sort(function(x,y){return y.length-x.length;})[0]; if(core.length>=3 && wmatch(core,K[k2])) return {end:k2+1,strict:false}; }
+  return null;
+}
+function findTarget(toks){
+  var i=0,hasO=false,hasE=false,cancel=false;
+  while(i<toks.length){
+    var t=toks[i];
+    if(is(t,'FILL')){ i++; continue; }
+    if(is(t,'ORDER')){ hasO=true; i++; continue; }
+    if(is(t,'EDIT')){ hasE=true; i++; continue; }
+    if(is(t,'CANCEL')){ cancel=true; i++; continue; }
+    break;
+  }
+  var tn=toks[i];
+  if(tn && is(tn,'NUM') && (hasO||hasE||cancel)){
+    var rest=toks.slice(i+1); if(cancel) rest=[{text:'hủy',e:[{type:'CANCEL'}]}].concat(rest);
+    return {num:tn.n,order:findOrderByNum(tn.n),rest:rest};
+  }
+  return null;
+}
+function findOrderByNum(n){
+  var vis=S.orders.filter(function(o){ return !o.deletedAt && o.num===n && brOf(o)===S.deviceBranch && (o.status==='pending'||o.status==='served'); });
+  vis.sort(function(a,b){ return (a.addon?1:0)-(b.addon?1:0) || b.createdAt-a.createdAt; });
+  return vis[0];
+}
+/* analyse không ghi dữ liệu — dùng cho ô "thử câu lệnh" */
+function extractTime(words){
+  var K=words.map(function(w){ return stripD(w); }), out=null, cut=[-1,-1];
+  function numAt(i){ if(i<0) return null; if(/^\d+$/.test(K[i])) return {n:+K[i],s:i}; // số đếm bằng chữ, đọc ngược tối đa 3 từ
+    for(var L=3;L>=1;L--){ var st=i-L+1; if(st<0) continue; var p=parseNum(K,st,true); if(p && p.L===L) return {n:p.n,s:st}; } return null; }
+  for(var i=0;i<K.length;i++){
+    var m=K[i].match(/^(\d{1,2})(?:h|:)(\d{1,2})?$/), h=null, s0=i, e=i, mi=0;
+    if(m){ h=+m[1]; mi=m[2]?+m[2]:0; }
+    else if(K[i]==='gio'){ var hn=numAt(i-1); if(!hn) continue; h=hn.n; s0=hn.s; }
+    else continue;
+    if(K[e+1]==='ruoi'){ mi=30; e++; }
+    else if(K[e+1]==='kem'){ var kn=parseNum(K,e+2,true); if(kn){ mi=-kn.n; e+=1+kn.L; } }
+    else if(!m){ var mn=parseNum(K,e+1,true); if(mn && mn.n<60 && (K[e+1+mn.L]==='phut' || e+1+mn.L>=K.length)){ mi=mn.n; e+=mn.L+(K[e+1+mn.L]==='phut'?1:0); } }
+    if(h>24) continue;
+    if(mi<0){ h-=1; mi+=60; }
+    if(s0>0 && (K[s0-1]==='luc'||K[s0-1]==='vao')) s0--;
+    out=h+':'+pad(mi); cut=[s0,e]; break;
+  }
+  if(!out) return {time:null,words:words};
+  return {time:out,words:words.slice(0,cut[0]).concat(words.slice(cut[1]+1))};
+}
+/* "chiều nay có đoàn 50 người", "khách tập thể 30 người lúc 11 giờ" → đơn Đoàn nhiều người */
+var GROUP_WORDS=['đoàn','tập thể','khách đoàn','đoàn khách','tour','team'];
+/* "bàn 5", "bàn số 12", "bàn năm" → số bàn */
+function extractTable(words){
+  var K=words.map(stripD), vi=VI_RE.test(words.join(' '));
+  for(var i=0;i<words.length;i++){
+    if(!(words[i]==='bàn' || (!vi && K[i]==='ban'))) continue;
+    var j=i+1; if(K[j]==='so') j++;
+    var p=parseNum(K,j,true); if(!p || p.n<1 || p.n>300) continue;
+    return {table:p.n,words:words.slice(0,i).concat(words.slice(j+p.L))};
+  }
+  return {table:null,words:words};
+}
+function extractGroup(words){
+  var K=words.map(stripD), txt=' '+words.join(' ')+' ', group=false, people=null, cut={};
+  GROUP_WORDS.forEach(function(g){ if(txt.indexOf(' '+g+' ')>=0) group=true; });
+  if(!group){ var KS=' '+K.join(' ')+' '; if(!VI_RE.test(words.join(' ')) && (KS.indexOf(' doan ')>=0 || KS.indexOf(' tap the ')>=0)) group=true; }
+  if(!group) return {group:false,people:null,words:words};
+  for(var i=0;i<K.length;i++){
+    if(K[i]==='nguoi'||K[i]==='khach'||K[i]==='mang'){
+      for(var L=3;L>=1;L--){ var st=i-L; if(st<0) continue; var p=parseNum(K,st,true); if(p && p.L===L){ people=p.n; for(var j=st;j<=i;j++) cut[j]=1; break; } }
+      if(people) break;
+    }
+  }
+  return {group:true,people:people,words:words.filter(function(w,i){ return !cut[i]; })};
+}
+function analyse(raw,src){
+  var s=prep(raw), words=s.split(' ').filter(Boolean), w=findWake(words);
+  if(!w && src==='wake') return {kind:'ignore',raw:raw};
+  if(w) words=words.slice(w.end);
+  if(!words.length) return {kind:'ignore',raw:raw};
+  var tx=extractTime(words); words=tx.words;
+  var gp=extractGroup(words); words=gp.words;
+  var tb=extractTable(words); words=tb.words;
+  var toks=tokenize(words.join(' ')), tg=findTarget(toks);
+  if(tg) return {kind:'edit',target:tg,toks:toks,raw:raw};
+  var r=parseItems(toks,{order:true});
+  // gộp các dòng giống hệt nhau
+  var seenL={}; r.items=r.items.filter(function(it){ if(it.kind!=='bowl') return true; var k=[it.itemId,it.short,it.noodle,it.base,it.price||'',it.mods.map(modLabel).join()].join('|'); if(seenL[k]){ seenL[k].qty+=it.qty; return false; } seenL[k]=it; return true; });
+  r.items.forEach(function(it){ delete it._explicit; delete it._b4; });
+  var kind=r.items.length?'order':(gp.group?'group':'none');
+  var miss=[]; if(!gp.group) toks.forEach(function(t,i){ if(!is(t,'UNK')) return; if(i && is(toks[i-1],'UNK')) miss[miss.length-1]+=' '+t.text; else miss.push(t.text); });
+  if(kind==='none' && src==='wake' && !w.strict) kind='ignore';
+  return {kind:kind,r:r,toks:toks,raw:raw,time:tx.time,group:gp.group,people:gp.people,table:tb.table,miss:miss};
+}
+
+/* ---------------- text helpers for display ---------------- */
+function autoShort(name){ return cap(String(name||'').replace(/^(Bún|Bát) /i,'').replace(/\s*(Hùng Nhàn 85|Hùng Nhàn|Cậu Đoành)\s*/gi,' ').replace(/ chiên giòn/i,'').trim()); }
+function shortName(l){ if(l.kind!=='bowl') return l.name; return l.short || autoShort(l.name); }
+function modLabel(m){
+  var N=m.name.toUpperCase();
+  if(m.t==='side') return N+' RIÊNG';
+  return m.t==='add'?'THÊM '+N+(m.q>1?' ×'+m.q:''):m.t==='mix'?'+ '+N:m.t==='no'?'KHÔNG '+N:m.t==='less'?'ÍT '+N:m.t==='more'?'NHIỀU '+N:N;
+}
+function drinkLabel(l){
+  if(!l.variant) return l.name;
+  var d=drinkById(l.itemId);
+  if((d && d.vonly) || norm(l.variant).indexOf(norm(l.name))>=0) return cap(l.variant);
+  return l.name+' '+cap(l.variant);
+}
+function lineText(l){
+  var s=l.qty+' '+(l.kind==='drink'? drinkLabel(l) : shortName(l));
+  if(l.kind==='bowl') s+=' ('+(l.noodle||'bún')+')';
+  if(l.mods && l.mods.length) s+=' ['+l.mods.map(modLabel).join(', ').toLowerCase()+']';
+  if(l.price) s+=' {giá '+kmoney(l.price)+'}';
+  return s;
+}
+function lineHTML(l){
+  var chips='';
+  var nd = l.kind==='bowl' ? '<span class="nd '+(l.noodle==='bánh đa'?'nd-bd':'nd-bun')+'">'+(l.noodle==='bánh đa'?'BÁNH ĐA':'BÚN')+'</span>' : '';
+  (l.mods||[]).forEach(function(m){ chips+='<span class="chip m-'+m.t+'">'+esc(modLabel(m))+'</span>'; });
+  if(l.price) chips+='<span class="chip m-price">GIÁ '+esc(kmoney(l.price).toUpperCase())+'</span>';
+  var nm = esc(l.kind==='drink' ? drinkLabel(l) : shortName(l));
+  return '<div class="ln'+(l.kind==='extra'?' ex':'')+'"><span class="q">'+l.qty+'</span>'+nd+nm+chips+'</div>';
+}
+
+
+var S=defaults(); buildVocab();
+var URL_RT='wss://stt-rt.soniox.com/transcribe-websocket', MODEL='stt-rt-v6', KEYN='hn85_soniox_key';
+/* ---- mớm menu của quán cho bộ nghe ---- */
+function menuContext(){
+  var T={}, add=function(x){ x=String(x||'').trim(); if(x) T[x.toLowerCase()]=1; };
+  S.menu.bowls.forEach(function(b){ add(b.short); (b.aliases||[]).forEach(add); if(b.id!=='custom'){ add('bún '+b.short); add('bánh đa '+b.short); } });
+  S.menu.drinks.forEach(function(d){ add(d.name); (d.aliases||[]).forEach(add); (d.variants||[]).forEach(add); });
+  S.menu.toppings.forEach(function(t){ add(t.name); (t.aliases||[]).forEach(add); });
+  ['bếp ơi','bát','tô','suất','không hành','không rau','không giá','ít bún','nhiều rau','thêm chả','mang đi','mang về','ăn tại quán','bàn số'].forEach(add);
+  return {general:[{key:'domain',value:'Quán bún cá, gọi món ăn sáng'},{key:'topic',value:'Nhân viên đọc đơn gọi món cho bếp'},{key:'organization',value:'Bún cá cay Hùng Nhàn 85'}],
+    text:'Nhân viên đọc số lượng rồi tới món. Ví dụ: "Hai bún cá rô không hành, một bánh đa cá thu, một trà tắc." "Một bún thập cẩm, bốn bát cá rô chả tròn mang đi." "Bàn số năm, ba đặc biệt, hai coca."',
+    terms:Object.keys(T)};
+}
+/* ---- khóa ---- */
+var mem=null;
+function getKey(){ try{ return localStorage.getItem(KEYN)||mem; }catch(e){ return mem; } }
+function setKey(k){ mem=k; try{ k?localStorage.setItem(KEYN,k):localStorage.removeItem(KEYN); }catch(e){} keyUI(); }
+function keyUI(){ var k=!!getKey(); $('#keyBox').classList.toggle('hide',k); $('#keyBtn').classList.toggle('hide',!k); $('#ptt').disabled=!k; }
+$('#kf').onsubmit=function(e){ e.preventDefault(); var k=$('#key').value.trim(); if(!/^[A-Za-z0-9._~-]{10,}$/.test(k)){ live('Khóa không đúng dạng — chép lại đủ khóa nhé','err'); return; } $('#key').value=''; live(''); setKey(k); };
+$('#kdel').onclick=function(){ setKey(null); live('Đã xóa khóa khỏi máy này'); };
+$('#keyBtn').onclick=function(){ $('#keyBox').classList.toggle('hide'); };
+function live(t,c){ var e=$('#live'); e.textContent=t||''; e.className=c||''; e.scrollTop=e.scrollHeight; }
+/* ---- micro: mở sẵn, giữ 0,4 giây trước lúc bấm để không mất chữ đầu ---- */
+var AC=null, stream=null, node=null, src=null, pre=[], preN=0, cur=null;
+function openMic(){
+  if(!AC){ var C=window.AudioContext||window.webkitAudioContext; AC=new C(); }
+  if(AC.state!=='running') AC.resume();
+  if(stream && stream.getAudioTracks()[0].readyState==='live') return Promise.resolve();
+  if(!navigator.mediaDevices) return Promise.reject(new Error('Trang phải mở bằng https thì mới dùng được micro'));
+  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+    stream=st; src=AC.createMediaStreamSource(st); node=AC.createScriptProcessor(2048,1,1);
+    var mute=AC.createGain(); mute.gain.value=0;
+    node.onaudioprocess=function(e){ var f=e.inputBuffer.getChannelData(0), b=new Int16Array(f.length), pk=0;
+      for(var i=0;i<f.length;i++){ var v=Math.max(-1,Math.min(1,f[i])); if(Math.abs(v)>pk) pk=Math.abs(v); b[i]=v<0?v*32768:v*32767; }
+      if(cur && cur.rec){ $('#lv').style.width=Math.min(100,pk*140)+'%'; cur.push(b); }
+      else { pre.push(b); preN+=b.length; while(preN-pre[0].length>AC.sampleRate*0.4){ preN-=pre.shift().length; } } };
+    src.connect(node); node.connect(mute); mute.connect(AC.destination);
+  });
+}
+function closeMic(){ if(!stream || cur) return; stream.getTracks().forEach(function(t){ t.stop(); }); try{ src.disconnect(); node.disconnect(); }catch(e){} stream=null; pre=[]; preN=0; }
+document.addEventListener('visibilitychange',function(){ if(document.hidden){ stop(); closeMic(); } });
+/* ---- một câu nói ---- */
+function Session(){
+  var self=this, queue=pre, open=false, fin=[], non=[], ended=false, settled=false, t1=0, ws, to;
+  this.rec=true; this.chunks=pre.slice(); pre=[]; preN=0; this.rate=AC.sampleRate;
+  this.push=function(b){ self.chunks.push(b); if(open) ws.send(b.buffer); else queue.push(b); };
+  function text(){ return fin.concat(non).map(function(t){ return t.text; }).join('').replace(/\s+/g,' ').trim(); }
+  function finish(err){ if(settled) return; settled=true; clearTimeout(to); self.rec=false; if(cur===self) cur=null; ptt(false); try{ ws&&ws.close(); }catch(e){}
+    if(err){ live(err+(text()?' · nghe dở: '+text():''),'err'); return; }
+    var tk=fin.concat(non); if(!text()){ live('Không nghe thấy gì — nói gần mic hơn nhé','err'); return; }
+    live(''); addResult(tk,text(),t1?Date.now()-t1:0,self); }
+  this.end=function(){ if(ended) return; ended=true; t1=Date.now(); live(text()?text()+' …':'Đang chốt…');
+    setTimeout(function(){ self.rec=false; $('#lv').style.width=0; if(open) ws.send(''); },300); to=setTimeout(function(){ finish(text()?null:'Soniox không trả lời — kiểm tra mạng'); },8000); };
+  try{ ws=new WebSocket(URL_RT,['soniox-api-key',getKey()]); }catch(e){ setTimeout(function(){ finish('Khóa API không hợp lệ'); }); return; }
+  ws.binaryType='arraybuffer';
+  ws.onopen=function(){
+    ws.send(JSON.stringify({model:MODEL,audio_format:'pcm_s16le',sample_rate:self.rate,num_channels:1,language_hints:['vi'],language_hints_strict:true,context:menuContext()}));
+    queue.forEach(function(b){ ws.send(b.buffer); }); queue=[]; open=true; if(ended && !self.rec) ws.send('');
+  };
+  ws.onmessage=function(m){ var r; try{ r=JSON.parse(m.data); }catch(e){ return; }
+    if(r.error_code){ var M={401:'Khóa API sai hoặc đã bị thu hồi',402:'Tài khoản Soniox hết tiền',403:'Khóa này không có quyền dùng',429:'Vượt giới hạn dùng của tài khoản'}; finish((M[r.error_code]||'Soniox báo lỗi')+' ('+r.error_code+(M[r.error_code]?'':': '+(r.error_message||''))+')'); return; }
+    non=[]; (r.tokens||[]).forEach(function(t){ if(/^<\w+>$/.test(t.text)) return; (t.is_final?fin:non).push(t); });
+    if(r.finished){ finish(); return; }
+    if(!settled) live(text()+(ended?' …':'')); };
+  ws.onclose=function(){ finish(open&&text()&&ended?null:(open?'Mất kết nối giữa chừng — nói lại giúp':'Không kết nối được Soniox — kiểm tra khóa và mạng')); };
+}
+/* ---- nút giữ ---- */
+var held=false;
+function ptt(on){ var b=$('#ptt'); b.classList.toggle('on',on); b.firstChild.nodeValue=on?'THẢ TAY ĐỂ CHỐT':'GIỮ ĐỂ NÓI'; }
+function start(){ if(held || $('#ptt').disabled) return; if(cur){ live('Đợi câu trước xong đã'); return; } held=true;
+  var had=!!stream;
+  openMic().then(function(){ if(!held){ if(!had) live('Đã bật mic — giờ giữ nút để nói'); return; } ptt(true); live('Đang nghe…'); cur=new Session(); },
+    function(e){ held=false; live(e.name==='NotAllowedError'?'Micro bị chặn — cho phép micro cho trang này rồi thử lại':'Không mở được micro: '+e.message,'err'); }); }
+function stop(){ if(!held) return; held=false; if(cur) cur.end(); }
+$('#ptt').addEventListener('pointerdown',function(e){ e.preventDefault(); try{ this.setPointerCapture(e.pointerId); }catch(x){} start(); });
+['pointerup','pointercancel'].forEach(function(n){ $('#ptt').addEventListener(n,stop); });
+document.addEventListener('contextmenu',function(e){ if(e.target.closest('#ptt')) e.preventDefault(); });
+document.addEventListener('keydown',function(e){ if(e.code==='Space' && !/INPUT|BUTTON/.test(e.target.tagName)){ e.preventDefault(); if(!e.repeat) start(); } });
+document.addEventListener('keyup',function(e){ if(e.code==='Space') stop(); });
+/* ---- kết quả ---- */
+var res=[], sec=0;
+function wav(s){ var n=s.chunks.reduce(function(a,b){return a+b.length;},0), d=new DataView(new ArrayBuffer(44+n*2)), o=44;
+  function w(p,t){ for(var i=0;i<4;i++) d.setUint8(p+i,t.charCodeAt(i)); }
+  w(0,'RIFF'); d.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); d.setUint32(16,16,true); d.setUint16(20,1,true); d.setUint16(22,1,true); d.setUint32(24,s.rate,true); d.setUint32(28,s.rate*2,true); d.setUint16(32,2,true); d.setUint16(34,16,true); w(36,'data'); d.setUint32(40,n*2,true);
+  s.chunks.forEach(function(c){ for(var i=0;i<c.length;i++,o+=2) d.setInt16(o,c[i],true); }); return new Blob([d],{type:'audio/wav'}); }
+function addResult(tk,txt,ms,s){
+  var a=analyse(txt,'ptt'), L=a.r?a.r.items.map(lineText):[], dur=s.chunks.reduce(function(x,b){return x+b.length;},0)/s.rate; sec+=dur;
+  var ex=[]; if(a.r&&a.r.take) ex.push('Mang đi'); if(a.table) ex.push('Bàn '+a.table); if(a.time) ex.push(a.time); if(a.group) ex.push('Đoàn'+(a.people?' '+a.people+' người':''));
+  var r={txt:txt,lines:L.concat(ex),v:null}; res.push(r); $('#empty')&&$('#empty').remove();
+  var el=document.createElement('div'); el.className='box';
+  el.innerHTML='<div class="raw">“'+tk.map(function(t){ return t.confidence<0.6?'<u>'+esc(t.text)+'</u>':esc(t.text); }).join('').trim()+'”</div>'+
+    (r.lines.length?'<div class="lines">'+r.lines.map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+(a.miss&&a.miss.length?'<small>Chưa rõ: '+esc(a.miss.join(', '))+'</small>':'')+'</div>':'<div class="lines no">App chưa hiểu ra món nào</div>')+
+    '<div class="meta">Chốt sau '+(ms/1000).toFixed(1)+' giây · câu dài '+dur.toFixed(1)+' giây</div><div class="row"><button class="v ok">Đúng</button><button class="v bad">Sai</button><button class="play">Nghe lại</button></div>';
+  el.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return;
+    if(b.classList.contains('play')){ if(!r.url) r.url=URL.createObjectURL(wav(s)); new Audio(r.url).play(); return; }
+    r.v=b.classList.contains('ok'); el.querySelectorAll('.v').forEach(function(x){ x.classList.toggle('on',x===b); }); tally(); });
+  $('#list').prepend(el); $('main').scrollTop=0; tally();
+}
+function tally(){ var o=res.filter(function(r){return r.v===true;}).length, b=res.filter(function(r){return r.v===false;}).length;
+  $('#nOk').textContent=o; $('#nBad').textContent=b; $('#pc').textContent=o+b?Math.round(o/(o+b)*100)+'%':'–'; $('#used').textContent='đã gửi '+Math.round(sec)+' giây'; }
+$('#copy').onclick=function(){ var t='Soniox '+MODEL+'\n'+res.map(function(r,i){ return (i+1)+'. ['+(r.v===null?'chưa chấm':r.v?'ĐÚNG':'SAI')+'] nghe: "'+r.txt+'" → hiểu: '+(r.lines.join(', ')||'không ra món'); }).join('\n');
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ live('Đã sao chép '+res.length+' câu'); },function(){ live('Không sao chép được','err'); }); };
+keyUI();
+</script></body></html>

@@ -1,0 +1,23 @@
+// Soniox trong app chính, máy chủ giả lập
+const { chromium } = require('playwright'); const assert=require('assert');
+(async()=>{ const b=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']}); const errs=[];
+const c=await b.newContext({viewport:{width:430,height:932}}); const p=await c.newPage(); p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{ window.FIREBASE_CONFIG=null; window.WS=[]; window.MODE='ok'; window.SAY='Hai bún cá rô không hành, một trà tắc.';
+ window.webkitSpeechRecognition=window.SpeechRecognition=function(){ window.R=this; this.start=()=>{ const r=[{transcript:'một cá thu'}]; r.isFinal=true; setTimeout(()=>this.onresult({results:[r]}),100); }; this.stop=()=>{}; };
+ window.WebSocket=function(u,pr){ const s=this; s.pr=pr; s.sent=[]; WS.push(s); const say=o=>s.onmessage({data:JSON.stringify(o)}); s.close=()=>{};
+ s.send=d=>{ s.sent.push(d); if(MODE==='402'&&s.sent.length===1) setTimeout(()=>say({tokens:[],error_code:402}),20); if(MODE==='ok'&&d===''){ setTimeout(()=>say({tokens:[{text:SAY,is_final:true}]}),40); setTimeout(()=>say({tokens:[],finished:true}),80); } };
+ setTimeout(()=>MODE==='net'?s.onclose():s.onopen(),100); }; });
+const url='file://'+require('path').resolve(__dirname,'../index.html'); await p.goto(url); await p.waitForTimeout(300);
+const tag=()=>p.textContent('#engTag'), hold=async(ms,sel='#ptt')=>{ const r=await (await p.$(sel)).boundingBox(); await p.mouse.move(r.x+30,r.y+30); await p.mouse.down(); await p.waitForTimeout(ms); };
+const ords=()=>p.evaluate(()=>S.orders.map(o=>o.lines.map(lineText).join(', ')+' @'+o.eng));
+await p.evaluate(()=>enterSales('cs1')); console.log('chưa khóa:',await tag()); assert.equal(await p.evaluate(()=>voiceEngine()),'browser');
+await p.evaluate(()=>{ show('admin'); admTab='settings'; renderAdmin(); }); await p.fill('#sxKeyIn','testkey-1234567890'); await p.screenshot({path:'/tmp/s0.png'}); await p.click('#sxForm .pri'); await p.waitForTimeout(1800);
+await p.evaluate(()=>enterSales('cs1')); assert.equal(await tag(),'SONIOX'); await p.screenshot({path:'/tmp/s1.png'});
+await hold(900); await p.screenshot({path:'/tmp/s2.png'}); await p.mouse.up(); await p.waitForTimeout(900); console.log(await ords()); assert.deepEqual(await ords(),['2 Cá rô (bún) [không hành], 1 Trà tắc @Soniox']);
+await p.evaluate(()=>SAY='thêm một coca'); await hold(700,'[data-pen]'); await p.mouse.up(); await p.waitForTimeout(900); console.log('sửa:',await ords()); assert((await ords())[0].includes('Coca'));
+await p.evaluate(()=>toggleExpand(S.orders[0].id)); await p.waitForTimeout(400); await p.screenshot({path:'/tmp/s3.png'});
+await p.evaluate(()=>MODE='net'); await hold(600); await p.waitForTimeout(100); await p.mouse.up(); await p.waitForTimeout(400); console.log('mất mạng:',await tag(),'|',await p.textContent('#heardRes')); assert((await tag()).includes('TẠM DÙNG'));
+await hold(600); await p.mouse.up(); await p.waitForTimeout(1500); console.log('dự phòng:',await ords()); assert.equal((await ords())[1],'1 Cá thu (bún) @trình duyệt');
+await p.evaluate(()=>{ SX.badUntil=0; MODE='402'; engTag(); }); await hold(700); await p.mouse.up(); await p.waitForTimeout(500); console.log('402:',await p.textContent('#heardRes'));
+await p.evaluate(()=>{ SX.badUntil=0; MODE='ok'; SAY='ba cá bò'; engTag(); }); await hold(700); await p.mouse.up(); await p.waitForTimeout(900); assert.equal((await ords())[2],'3 Cá bò (bún) @Soniox');
+assert(!(await p.evaluate(()=>JSON.stringify(S))).includes('testkey')); console.log('ERR',errs); assert(!errs.length); await b.close(); })().catch(e=>{console.error('FAIL',e);process.exit(1);});
