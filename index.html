@@ -1779,7 +1779,7 @@ function brName(){ return /iP(hone|ad|od)|Macintosh.*Safari/.test(navigator.user
 function engName(){ if(V.engine==='soniox') return V.usable()?'Soniox':brName(); return V.engine==='vosk'?'Vosk':brName(); }
 /* nhãn trên nút GIỮ ĐỂ NÓI: đang dùng bộ nhận diện nào */
 function engTag(){ var e=$('#engTag'); if(!e) return; var sx=V.engine==='soniox', on=sx&&V.usable();
-  e.className='engtag'+(on?' sx':sx?' warn':''); e.textContent=on?'SONIOX':sx?(sxKey()?'SONIOX LỖI · TẠM DÙNG ':'CHƯA CÓ KHÓA SONIOX · ')+brName().toUpperCase():engName().toUpperCase(); }
+  e.className='engtag'+(on?' sx':sx?' warn':''); e.textContent=on?'SONIOX':sx?(sxKey()?'TẠM: ':'THIẾU KHÓA: ')+(brName()==='Safari'?'SAFARI':'WEB'):engName().toUpperCase(); }
 function voiceEngine(){ var e=S.settings.voiceEngine||'auto'; if(e==='auto') return sxKey()&&SX.ok?'soniox':SR?'browser':'vosk'; return e; }
 function micUI(){
   var c=$('#micchip'), tx=$('#micText'); if(!c) return;
@@ -2438,7 +2438,7 @@ DB.load(); buildVocab();
 if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX;
 engTag();
 var __kiosk=null;
-var APP_VER='24/12 14:35';
+var APP_VER='24/12 14:45';
 $('#startNote').innerHTML='Phiên bản '+APP_VER+' · '+(S.pw.hash?'':'Mật khẩu Quản trị bản demo: <b>1234</b> (đổi ngay ở lần đăng nhập đầu) · ')+(V.ok?'Trình duyệt có nhận diện giọng nói':'Trình duyệt này không có nhận diện giọng nói — vẫn dùng được bằng ô gõ lệnh');
 markPhone();
 if(FB.on) FB.boot(); else afterReady();

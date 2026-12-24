@@ -16,7 +16,7 @@ await p.evaluate(()=>enterSales('cs1')); assert.equal(await tag(),'SONIOX'); awa
 await hold(900); await p.screenshot({path:'/tmp/s2.png'}); await p.mouse.up(); await p.waitForTimeout(900); console.log(await ords()); assert.deepEqual(await ords(),['2 Cá rô (bún) [không hành], 1 Trà tắc @Soniox']);
 await p.evaluate(()=>SAY='thêm một coca'); await hold(700,'[data-pen]'); await p.mouse.up(); await p.waitForTimeout(900); console.log('sửa:',await ords()); assert((await ords())[0].includes('Coca'));
 await p.evaluate(()=>toggleExpand(S.orders[0].id)); await p.waitForTimeout(400); await p.screenshot({path:'/tmp/s3.png'});
-await p.evaluate(()=>MODE='net'); await hold(600); await p.waitForTimeout(100); await p.mouse.up(); await p.waitForTimeout(400); console.log('mất mạng:',await tag(),'|',await p.textContent('#heardRes')); assert((await tag()).includes('TẠM DÙNG'));
+await p.evaluate(()=>MODE='net'); await hold(600); await p.waitForTimeout(100); await p.mouse.up(); await p.waitForTimeout(400); console.log('mất mạng:',await tag(),'|',await p.textContent('#heardRes')); assert((await tag()).includes('TẠM:')); await p.screenshot({path:'/tmp/tag.png',clip:{x:0,y:820,width:430,height:112}});
 await hold(600); await p.mouse.up(); await p.waitForTimeout(1500); console.log('dự phòng:',await ords()); assert.equal((await ords())[1],'1 Cá thu (bún) @trình duyệt');
 await p.evaluate(()=>{ SX.badUntil=0; MODE='402'; engTag(); }); await hold(700); await p.mouse.up(); await p.waitForTimeout(500); console.log('402:',await p.textContent('#heardRes'));
 await p.evaluate(()=>{ SX.badUntil=0; MODE='ok'; SAY='ba cá bò'; engTag(); }); await hold(700); await p.mouse.up(); await p.waitForTimeout(900); assert.equal((await ords())[2],'3 Cá bò (bún) @Soniox');
