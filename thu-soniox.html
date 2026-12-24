@@ -411,7 +411,17 @@ function fixNear(s){
     w[i]=N.k; w[i+1]=N.m[x]; break; }
   return w.join(' ');
 }
-function prep(raw){ var s=fixThapCam(norm(String(raw||'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*(đ|vnđ|vnd)(?![a-zà-ỹ])/gi,'$1 đồng'))); if(VI_RE.test(s)) s=fixNear(applyFix(s)); return s; }
+/* từ chỉ đơn vị nghe lệch đứng ngay trước món/đồ uống: "ông pepsi" → "lon pepsi" */
+var UNEAR={DRINK:{ong:'lon',non:'lon',long:'lon',nong:'lon',lom:'lon',nom:'lon',lan:'lon',luon:'lon',on:'lon',trai:'chai',chay:'chai',tray:'chai',goc:'cốc',cot:'cốc',coc:'cốc',li:'ly'},
+  DISH:{bac:'bát',bat:'bát',mat:'bát',bach:'bát',to:'tô',xuat:'suất',suat:'suất'}};
+function fixUnit(s){
+  var w=s.split(' ');
+  for(var i=0;i+1<w.length;i++){ var x=stripD(w[i]); if(VOC.P[w[i]] && w[i]!=='ông') continue;
+    for(var L=Math.min(4,w.length-i-1);L>=1;L--){ var e=VOC.P[w.slice(i+1,i+1+L).join(' ')]; if(!e) continue;
+      ['DRINK','DISH'].some(function(ty){ if(e.some(function(z){return z.type===ty;}) && Object.prototype.hasOwnProperty.call(UNEAR[ty],x)){ w[i]=UNEAR[ty][x]; return true; } }); break; } }
+  return w.join(' ');
+}
+function prep(raw){ var s=fixThapCam(norm(String(raw||'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*(đ|vnđ|vnd)(?![a-zà-ỹ])/gi,'$1 đồng'))); if(VI_RE.test(s)) s=fixUnit(fixNear(applyFix(s))); return s; }
 function lev(a,b){
   if(Math.abs(a.length-b.length)>1) return 2; var d=[],i,j;
   for(i=0;i<=a.length;i++){ d[i]=[i]; } for(j=0;j<=b.length;j++) d[0][j]=j;

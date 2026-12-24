@@ -1232,7 +1232,17 @@ function fixNear(s){
     w[i]=N.k; w[i+1]=N.m[x]; break; }
   return w.join(' ');
 }
-function prep(raw){ var s=fixThapCam(norm(String(raw||'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*(đ|vnđ|vnd)(?![a-zà-ỹ])/gi,'$1 đồng'))); if(VI_RE.test(s)) s=fixNear(applyFix(s)); return s; }
+/* từ chỉ đơn vị nghe lệch đứng ngay trước món/đồ uống: "ông pepsi" → "lon pepsi" */
+var UNEAR={DRINK:{ong:'lon',non:'lon',long:'lon',nong:'lon',lom:'lon',nom:'lon',lan:'lon',luon:'lon',on:'lon',trai:'chai',chay:'chai',tray:'chai',goc:'cốc',cot:'cốc',coc:'cốc',li:'ly'},
+  DISH:{bac:'bát',bat:'bát',mat:'bát',bach:'bát',to:'tô',xuat:'suất',suat:'suất'}};
+function fixUnit(s){
+  var w=s.split(' ');
+  for(var i=0;i+1<w.length;i++){ var x=stripD(w[i]); if(VOC.P[w[i]] && w[i]!=='ông') continue;
+    for(var L=Math.min(4,w.length-i-1);L>=1;L--){ var e=VOC.P[w.slice(i+1,i+1+L).join(' ')]; if(!e) continue;
+      ['DRINK','DISH'].some(function(ty){ if(e.some(function(z){return z.type===ty;}) && Object.prototype.hasOwnProperty.call(UNEAR[ty],x)){ w[i]=UNEAR[ty][x]; return true; } }); break; } }
+  return w.join(' ');
+}
+function prep(raw){ var s=fixThapCam(norm(String(raw||'').replace(/(\d)[.,](?=\d{3}(?!\d))/g,'$1').replace(/(\d)\s*(đ|vnđ|vnd)(?![a-zà-ỹ])/gi,'$1 đồng'))); if(VI_RE.test(s)) s=fixUnit(fixNear(applyFix(s))); return s; }
 function lev(a,b){
   if(Math.abs(a.length-b.length)>1) return 2; var d=[],i,j;
   for(i=0;i<=a.length;i++){ d[i]=[i]; } for(j=0;j<=b.length;j++) d[0][j]=j;
@@ -1490,7 +1500,7 @@ function lineHTML(l){
 
 /* ---------------- sound ---------------- */
 var AC=null;
-function ac(){ try{ if(!AC){ var C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); } if(AC && AC.state==='suspended') AC.resume(); }catch(e){} return AC; }
+function ac(){ try{ if(!AC){ var C=window.AudioContext||window.webkitAudioContext; if(C) AC=new C(); } if(AC && AC.state!=='running' && AC.state!=='closed') AC.resume(); }catch(e){} return AC; }
 function beep(ok){
   var a=ac(); if(!a) return; var t0=a.currentTime;
   function tone(f,st,d,type,vol){ var o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t0+st); g.gain.exponentialRampToValueAtTime(vol,t0+st+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t0+st+d); o.connect(g); g.connect(a.destination); o.start(t0+st); o.stop(t0+st+d+0.05); }
@@ -1702,14 +1712,30 @@ var SX={engine:'soniox',base:V,ok:!!(navigator.mediaDevices&&navigator.mediaDevi
   context:function(){
     var T={}, add=function(x){ x=String(x||'').trim().toLowerCase(); if(x && x.length<60) T[x]=1; };
     S.menu.bowls.forEach(function(b){ var n=b.short||autoShort(b.name); add(n); (b.aliases||[]).forEach(add); if(b.id!=='custom'){ add('bún '+n); add('bánh đa '+n); } });
-    S.menu.drinks.forEach(function(d){ add(d.name); (d.aliases||[]).forEach(add); (d.variants||[]).forEach(add); });
-    S.menu.toppings.forEach(function(t){ add(t.name); (t.aliases||[]).forEach(add); });
+    S.menu.drinks.forEach(function(d){ var u=d.unit||'cốc', ns=[d.name].concat(d.aliases||[]); ns.forEach(function(n){ add(n); add(u+' '+n); });
+      (d.variants||[]).forEach(function(v){ add(v); (d.unit==='cốc'?['cốc']:['lon','chai']).forEach(function(x){ add(x+' '+v); }); }); });
+    S.menu.toppings.forEach(function(t){ add(t.name); (t.aliases||[]).forEach(add); if(+t.price>0) add('thêm '+t.name); });
     wakeShow().forEach(add);
+    ['lon','chai','cốc','ly','một lon','hai lon','một chai','một bát','hai bát','bốn bát','bốn lon','chả tròn','chả dài'].forEach(add);
     ['bát','tô','suất','không hành','không rau','không giá','ít bún','nhiều rau','thêm chả','mang đi','mang về','ăn tại quán','bàn số','sửa thành','hủy đơn'].forEach(add);
     return {general:[{key:'domain',value:'Quán bún cá, gọi món ăn sáng'},{key:'topic',value:'Nhân viên đọc đơn gọi món cho bếp'},{key:'organization',value:'Bún cá cay Hùng Nhàn 85'}],
-      text:'Nhân viên đọc số lượng rồi tới món. Ví dụ: "Hai bún cá rô không hành, một bánh đa cá thu, một trà tắc." "Một bún thập cẩm, bốn bát cá rô chả tròn mang đi." "Bàn số năm, ba đặc biệt, hai coca."',
-      terms:Object.keys(T).slice(0,400)};
+      text:'Nhân viên đọc số lượng rồi tới món. Ví dụ: "Hai bún cá rô không hành, một bánh đa cá thu, một trà tắc." "Một bún thập cẩm, bốn bát cá rô chả tròn mang đi." "Bàn số năm, ba đặc biệt, hai lon coca." "Một lon Pepsi, một chai nước lọc." Chỉ có món ăn, đồ uống, số lượng, số bàn và ghi chú; không có tên người.',
+      terms:Object.keys(T).slice(0,500)};
   },
+  warm:null, warmTry:0, lastUse:0,
+  connect:function(){ var w=new WebSocket(SX_URL,['soniox-api-key',sxKey()]); w.binaryType='arraybuffer'; return w; },
+  tick:function(){ // giữ sẵn một đường nối khi đang ở màn bán hàng, bấm nút là gửi được ngay
+    var self=this, on=V===this && this.usable() && !document.hidden && $('#sales').classList.contains('on') && Date.now()-this.lastUse<15*60000, w=this.warm;
+    if(!on){ this.drop(); return; }
+    if(w){ if(w.readyState===1 && Date.now()-w.ka>20000){ w.ka=Date.now(); try{ w.send('{"type":"keepalive"}'); }catch(e){} } else if(w.readyState!==1 && Date.now()-w.t0>10000) this.drop(); return; }
+    if(this.ses || Date.now()-this.warmTry<8000) return; this.warmTry=Date.now();
+    try{ w=this.connect(); }catch(e){ return; }
+    w.t0=w.ka=Date.now(); this.warm=w;
+    w.onclose=w.onerror=function(){ if(self.warm===w) self.warm=null; };
+    w.onmessage=function(m){ var r; try{ r=JSON.parse(m.data); }catch(e){ return; } if(r.error_code && self.warm===w){ self.drop(); if(SX_ERR[r.error_code]) self.fail('',600000); } };
+  },
+  drop:function(){ var w=this.warm; this.warm=null; if(w){ w.onclose=w.onerror=w.onmessage=w.onopen=null; try{ w.close(); }catch(e){} } },
+  take:function(){ var w=this.warm; if(w && w.readyState===1){ this.warm=null; w.onclose=w.onerror=w.onmessage=null; return w; } this.drop(); return this.connect(); },
   usable:function(){ return !!sxKey() && Date.now()>=this.badUntil; },
   wake:function(){ this.wantWake=false; this.blocked=false; micUI(); },
   stop:function(){},
@@ -1717,21 +1743,24 @@ var SX={engine:'soniox',base:V,ok:!!(navigator.mediaDevices&&navigator.mediaDevi
     var self=this, a=ac(); if(this.stream && this.stream.getAudioTracks()[0].readyState==='live') return Promise.resolve();
     return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
       self.stream=st; self.src=a.createMediaStreamSource(st); self.node=a.createScriptProcessor(2048,1,1); var mute=a.createGain(); mute.gain.value=0;
-      self.node.onaudioprocess=function(e){ var f=e.inputBuffer.getChannelData(0), b=new Int16Array(f.length);
-        for(var i=0;i<f.length;i++){ var v=Math.max(-1,Math.min(1,f[i])); b[i]=v<0?v*32768:v*32767; }
-        if(self.ses && self.ses.rec) self.ses.push(b);
-        else { self.pre.push(b); self.preN+=b.length; while(self.preN-self.pre[0].length>a.sampleRate*0.4) self.preN-=self.pre.shift().length; } }; // giữ 0,4s trước lúc bấm để không mất chữ đầu
+      var step=a.sampleRate>16000?a.sampleRate/16000:1, pos=0, acc=0, cnt=0; self.rate=Math.round(a.sampleRate/step); // hạ xuống 16kHz: nhẹ mạng 3 lần, đủ cho giọng nói
+      self.node.onaudioprocess=function(e){ var f=e.inputBuffer.getChannelData(0), o=[], pk=0;
+        for(var i=0;i<f.length;i++){ acc+=f[i]; cnt++; pos++; if(pos>=step){ pos-=step; var v=Math.max(-1,Math.min(1,acc/cnt)); acc=0; cnt=0; if(Math.abs(v)>pk) pk=Math.abs(v); o.push(v<0?v*32768:v*32767); } }
+        var b=new Int16Array(o);
+        if(self.ses && self.ses.rec) self.ses.push(b,pk);
+        else { self.pre.push(b); self.preN+=b.length; while(self.preN-self.pre[0].length>self.rate*0.4) self.preN-=self.pre.shift().length; } }; // giữ 0,4s trước lúc bấm để không mất chữ đầu
       self.src.connect(self.node); self.node.connect(mute); mute.connect(a.destination);
     });
   },
   closeMic:function(){
+    this.drop();
     if(this.ses){ var x=this.ses; this.ses=null; x.abort(); }
     if(this.act){ this.act=null; this.base.ptt=null; if(this.base.stop) this.base.stop(); }
     if(this.stream){ this.stream.getTracks().forEach(function(t){ t.stop(); }); try{ this.src.disconnect(); this.node.disconnect(); }catch(e){} }
     this.stream=this.src=this.node=null; this.pre=[]; this.preN=0;
   },
   pttStart:function(onDone){
-    var self=this, p={onDone:onDone,released:false};
+    var self=this, p={onDone:onDone,released:false}; this.lastUse=Date.now();
     if(this.ses){ var old=this.ses; this.ses=null; old.abort(); }
     this.ptt=p;
     if(!this.usable() && this.base.ok){ this.closeMic(); this.act=this.base; this.base.pttStart(function(c){ self.act=null; if(self.ptt===p) self.ptt=null; engTag(); onDone(c); }); return; }
@@ -1742,31 +1771,46 @@ var SX={engine:'soniox',base:V,ok:!!(navigator.mediaDevices&&navigator.mediaDevi
   pttEnd:function(){ if(this.act){ this.act.pttEnd(); return; } var p=this.ptt; if(!p||p.released) return; p.released=true; if(this.ses) this.ses.end(); },
   fail:function(msg,ms){ this.badUntil=Date.now()+ms; engTag(); setTimeout(engTag,ms+50); return msg; }
 };
+var SX_ERR={401:'Khóa Soniox sai hoặc đã thu hồi',402:'Tài khoản Soniox hết tiền',403:'Khóa Soniox không có quyền'};
+/* Một lần giữ nút. Giữ lại toàn bộ âm thanh: mạng rớt/đứng thì tự nối lại và gửi lại từ đầu, người nói không phải nói lại. */
 function SxSession(X,p){
-  var self=this, queue=X.pre, open=false, fin=[], non=[], ended=false, done=false, tail=false, ws=null, to=null, rate=ac().sampleRate;
+  var self=this, all=X.pre.slice(), peak=0, got=0, fin=[], non=[], ended=false, tail=false, done=false, tEnd=0,
+      ws=null, open=false, sent=0, tries=0, everOpen=false, tAct=0, lastBuf=0, eos=false, retryT=null;
   this.rec=true; X.pre=[]; X.preN=0;
-  var cap=setTimeout(function(){ if(!ended){ p.released=true; self.end(); } },60000);
   function text(){ return fin.concat(non).map(function(t){ return t.text; }).join('').replace(/\s+/g,' ').trim(); }
-  function close(){ done=true; self.rec=false; clearTimeout(to); clearTimeout(cap); if(X.ses===self) X.ses=null; if(X.ptt===p) X.ptt=null; try{ if(ws) ws.close(); }catch(e){} }
+  function detach(){ if(ws){ ws.onopen=ws.onmessage=ws.onclose=ws.onerror=null; try{ ws.close(); }catch(e){} } ws=null; open=false; }
+  function close(){ done=true; self.rec=false; clearInterval(dog); clearTimeout(cap); clearTimeout(retryT); detach(); if(X.ses===self) X.ses=null; if(X.ptt===p) X.ptt=null; X.lastUse=Date.now(); X.warmTry=0; setTimeout(function(){ X.tick(); },50); }
   function finish(err,ms){ if(done) return; var t=text(); close();
-    if(err){ if(ms) X.fail(err,ms); overlay(false); feedback(t||'(chưa nghe được)',NO(err+' — nói lại giúp'+(ms&&X.base.ok?' (tạm dùng '+brName()+')':''))); return; }
-    p.onDone(t?[t]:[]); }
-  this.push=function(b){ if(open) ws.send(b.buffer); else queue.push(b); };
+    if(!err && t){ p.onDone([t]); return; }
+    if((!got || peak<0.002) && ms!==600000){ X.closeMic(); if(!got){ try{ AC.close(); }catch(e){} AC=null; } overlay(false); feedback('(không có tiếng)',NO('Micro không có tiếng — giữ nút nói lại giúp')); return; }
+    if(!err){ p.onDone([]); return; }
+    if(ms) X.fail(err,ms); overlay(false); feedback(t||'(chưa nghe được)',NO(err+' — nói lại giúp'+(ms&&X.base.ok?' (tạm dùng '+brName()+')':''))); }
+  function flush(){ if(!open||done) return; try{ while(sent<all.length) ws.send(all[sent++].buffer); if(tail && !eos){ eos=true; ws.send(''); } }catch(e){} }
+  function again(){ if(done) return; detach(); if(tries>=3){ finish(everOpen?'Mạng yếu, Soniox chưa nghe hết câu':'Không nối được Soniox',30000); return; }
+    if(tries) liveText((text()||'')+' · mạng yếu, đang gửi lại…'); retryT=setTimeout(attempt,tries?300:0); }
+  function attempt(){ if(done) return; tries++; fin=[]; non=[]; sent=0; eos=false; lastBuf=0; tAct=Date.now();
+    try{ ws=tries===1?X.take():X.connect(); }catch(e){ finish('Khóa Soniox không hợp lệ',600000); return; }
+    var w=ws;
+    function go(){ if(done||ws!==w) return; open=everOpen=true; tAct=Date.now();
+      w.send(JSON.stringify({model:SX_MODEL,audio_format:'pcm_s16le',sample_rate:X.rate,num_channels:1,language_hints:['vi'],language_hints_strict:true,context:X.context()})); flush(); }
+    w.onmessage=function(m){ if(done||ws!==w) return; tAct=Date.now(); var r; try{ r=JSON.parse(m.data); }catch(e){ return; }
+      if(r.error_code){ if(SX_ERR[r.error_code]) finish(SX_ERR[r.error_code]+' ('+r.error_code+')',600000); else if(r.error_code===400) finish('Soniox báo lỗi (400)',60000); else again(); return; }
+      non=[]; (r.tokens||[]).forEach(function(t){ if(/^<\w+>$/.test(t.text)) return; (t.is_final?fin:non).push(t); });
+      if(r.finished) finish(); else if(text()) liveText(text()); };
+    w.onclose=function(){ if(ws===w) again(); };
+    if(w.readyState===1) go(); else w.onopen=go;
+  }
+  var dog=setInterval(function(){ if(done||!ws) return; var n=Date.now(), b=ws.bufferedAmount||0;
+    if(open && b<lastBuf) tAct=n; lastBuf=b;                         // vẫn đang đẩy lên được
+    if(tEnd && n-tEnd>15000){ finish(text()?null:'Mạng yếu, Soniox chưa trả lời',30000); return; }
+    if(n-tAct>(open?(ended?4000:6000):5000)) again(); },400);
+  var cap=setTimeout(function(){ if(!ended){ p.released=true; self.end(); } },60000);
+  this.push=function(b,pk){ got+=b.length; if(pk>peak) peak=pk; all.push(b); flush(); };
   this.abort=function(){ if(!done) close(); };
-  this.end=function(){ if(ended) return; ended=true;
-    setTimeout(function(){ self.rec=false; tail=true; if(open && !done) ws.send(''); },300);
-    to=setTimeout(function(){ finish('Soniox không trả lời',60000); },6000); };
-  try{ ws=new WebSocket(SX_URL,['soniox-api-key',sxKey()]); }catch(e){ setTimeout(function(){ finish('Khóa Soniox không hợp lệ',600000); }); return; }
-  ws.binaryType='arraybuffer';
-  ws.onopen=function(){ if(done) return;
-    ws.send(JSON.stringify({model:SX_MODEL,audio_format:'pcm_s16le',sample_rate:rate,num_channels:1,language_hints:['vi'],language_hints_strict:true,context:X.context()}));
-    queue.forEach(function(b){ ws.send(b.buffer); }); queue=[]; open=true; if(tail) ws.send(''); };
-  ws.onmessage=function(m){ if(done) return; var r; try{ r=JSON.parse(m.data); }catch(e){ return; }
-    if(r.error_code){ var M={401:'Khóa Soniox sai hoặc đã thu hồi',402:'Tài khoản Soniox hết tiền',403:'Khóa Soniox không có quyền'}; finish((M[r.error_code]||'Soniox báo lỗi')+' ('+r.error_code+')',M[r.error_code]?600000:60000); return; }
-    non=[]; (r.tokens||[]).forEach(function(t){ if(/^<\w+>$/.test(t.text)) return; (t.is_final?fin:non).push(t); });
-    if(r.finished) finish(); else if(text()) liveText(text()); };
-  ws.onclose=function(){ finish(open?'Mất kết nối Soniox':'Không kết nối được Soniox',60000); };
+  this.end=function(){ if(ended) return; ended=true; tEnd=Date.now(); tAct=Math.max(tAct,Date.now()-1000); setTimeout(function(){ self.rec=false; tail=true; flush(); },300); };
+  attempt();
 }
+setInterval(function(){ try{ SX.tick(); }catch(e){} },3000);
 /* đổi bộ nhận diện ngay, không cần tải lại trang (khi khóa Soniox về từ Firebase) */
 function applyEngine(){
   var n=voiceEngine(), T=n==='soniox'?SX:n==='vosk'?VK:SX.base;
@@ -2438,7 +2482,7 @@ DB.load(); buildVocab();
 if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX;
 engTag();
 var __kiosk=null;
-var APP_VER='24/12 14:45';
+var APP_VER='24/12 15:00';
 $('#startNote').innerHTML='Phiên bản '+APP_VER+' · '+(S.pw.hash?'':'Mật khẩu Quản trị bản demo: <b>1234</b> (đổi ngay ở lần đăng nhập đầu) · ')+(V.ok?'Trình duyệt có nhận diện giọng nói':'Trình duyệt này không có nhận diện giọng nói — vẫn dùng được bằng ô gõ lệnh');
 markPhone();
 if(FB.on) FB.boot(); else afterReady();
