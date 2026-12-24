@@ -166,3 +166,4 @@ Topping (giá mẫu): Chả tròn 10k, Chả dài 10k, Chả 10k, Cá rô 10k, C
 - **Mạng yếu:** gửi 16kHz, nối sẵn (`SX.tick`, keepalive 20s), tự nối lại và gửi lại toàn bộ câu tối đa 3 lần (`SxSession`). **Vốn từ:** thêm đơn vị + đồ uống ("lon pepsi"), `fixUnit` sửa "ông pepsi" → lon.
 - **Link/QR nhân viên** (Quản trị → Cài đặt → Máy nhân viên): `#nv=` chứa tài khoản riêng `nv-…@hungnhan85.app`, lưu ở `config/staff`. Mở là vào thẳng bán hàng (`useStaffLink`). "Hủy link cũ" tạo tài khoản mới và xóa tài khoản cũ. Tạo link cần Firebase đang cho phép tạo tài khoản. Test: `staff-link.test.js`.
 - **Giá nói kèm** (10k–100k, cả số lẻ): `fixPrice` + luật số trần (≥15, bội số 5, sau tên món) = giá mỗi bát; hiện ngay sau tên món ("Thập cẩm 40k"), tính tiền theo giá đó. Giữ SỬA nói "sửa thành 50k" / "cá rô 45k" (`editPrice`). Test: `gia-10-100.test.js`, `gia-sau-mon.test.js`.
+- **Topping sau "và"/sau giá** không còn bị rơi: "thêm cá thu và chả tròn" = thêm cả hai (bản 24/12 16:35).

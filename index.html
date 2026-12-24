@@ -895,7 +895,7 @@ kw('EDIT',['sửa','chữa','sửa lại']); kw('TO',['thành','sang']);
 kw('ORDER',['đơn','đơn số','order','số']);
 kw('SEP',['và','với','rồi','còn','cộng']);
 kw('PRICEU',['k','nghìn','ngàn','đồng','nghìn đồng','ngàn đồng','ka']);
-kw('FILL',['cho','em','anh','chị','cô','chú','nhé','nha','nhá','ạ','à','ừ','lấy','gọi','làm','của','là','có','thì','ơi','đi','nữa','luôn','giúp','khách','vẫn','vào','ra','chút','một chút','này','ăn','trong đó','lại','với lại','mỗi loại','ấy']);
+kw('FILL',['cho','em','anh','chị','cô','chú','nhé','nha','nhá','ạ','à','ừ','lấy','gọi','làm','của','là','có','thì','ơi','đi','nữa','luôn','giúp','khách','vẫn','vào','ra','chút','một chút','này','ăn','trong đó','lại','với lại','mỗi loại','ấy','dạ','vâng']);
 
 var FIX=[['bùn','bún'],['buồn','bún'],['bủn','bún'],['bánh đá','bánh đa'],['banh đa','bánh đa'],['trả','chả'],['chà','chả'],['bánh da','bánh đa'],['bánh đà','bánh đa'],['bánh dá','bánh đa'],['cá rổ','cá rô'],['cá rồ','cá rô'],['cá rộ','cá rô'],['cá bóng','cá bống'],['cá bông','cá bống'],['cô ca','coca'],['côca','coca'],['coca cola','coca'],['cocacola','coca'],['bẩy','bảy'],['seven up','7up'],['7 up','7up'],['bảy úp','7up'],['ơi bết','ơi bếp'],['ơi bép','ơi bếp'],['ơi bể','ơi bếp'],['hoành','hành'],['thập cấm','thập cẩm'],['thập cẫm','thập cẩm']];
 function applyFix(s){
@@ -1034,7 +1034,8 @@ function parseItems(toks,ctx){
     }
     if(is(t,'TAKE')){ take=true; continue; }
     if(is(t,'EATIN')){ eat=true; continue; }
-    if(is(t,'SEP')){ mode=null; continue; }
+    if(is(t,'SEP')){ // "thêm cá thu và chả tròn": chữ "thêm" áp dụng cho cả hai; "không hành và rau" cũng vậy
+      var ns=toks[skip(i+1)]; if(mode && ns && is(ns,'TOP') && (mode==='add' || !+(topById(ent(ns,'TOP').ref)||{}).price)){ kwAt=i; mq=null; } else mode=null; continue; }
     if(is(t,'ALL')){ all=true; mode=null; continue; }
     if(is(t,'OOPS')){ // "hai cá rô à nhầm ba cá rô", "ba cá rô à nhầm hai bát"
       var jo=skip(i+1), no=toks[jo], neg=/không$/.test(t.text);
@@ -1078,7 +1079,7 @@ function parseItems(toks,ctx){
         var cb=bowlById('custom')||S.menu.bowls[S.menu.bowls.length-1];
         var lc=makeBowl(cb,pq||1,pn,date); lc.short='Bát '+tpx.name.toLowerCase(); lc._explicit=(pq!=null); items.push(lc); last=lc; pq=null; pn=null; continue;
       }
-      if(last && pv>=0 && (is(toks[pv],'DISH')||is(toks[pv],'TOP')||is(toks[pv],'NOODLE'))){ if(!last.mods.some(function(x){return x.name===tpx.name;})) last.mods.push({t:'mix',name:tpx.name,price:0}); continue; }
+      if(last){ if(!last.mods.some(function(x){return x.name===tpx.name;})) last.mods.push({t:'mix',name:tpx.name,price:0}); continue; }
       continue;
     }
     if(is(t,'NOODLE')){
@@ -1286,6 +1287,7 @@ function fixNear(s){
   var w=s.split(' ');
   for(var i=0;i+1<w.length;i++) for(var n=0;n<NEAR.length;n++){ var N=NEAR[n]; if(!N.a.test(w[i])) continue; var x=stripD(w[i+1]);
     if(!Object.prototype.hasOwnProperty.call(N.m,x)) continue;
+    if(N.k==='cá' && (/^(lòng|dạ)$/.test(w[i-1]||'') || /^(sụn|sun|sung|xụn)$/.test(w[i+2]||''))) continue;   // "lòng cá, dồi sụn"
     if(w[i+1]==='bỏ' && w[i+2]) continue;                       // "cá bỏ hành" = bỏ hành
     if((x==='roi'||x==='doi'||x==='do') && /^(thu|bò|bống)$/.test(w[i+2]||'')) continue;
     w[i]=N.k; w[i+1]=N.m[x]; break; }
@@ -2565,7 +2567,7 @@ DB.load(); useStaffLink(); buildVocab();
 if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX;
 engTag();
 var __kiosk=null;
-var APP_VER='24/12 15:45';
+var APP_VER='24/12 16:35';
 $('#startNote').innerHTML='Phiên bản '+APP_VER+' · '+(S.pw.hash?'':'Mật khẩu Quản trị bản demo: <b>1234</b> (đổi ngay ở lần đăng nhập đầu) · ')+(V.ok?'Trình duyệt có nhận diện giọng nói':'Trình duyệt này không có nhận diện giọng nói — vẫn dùng được bằng ô gõ lệnh');
 markPhone();
 if(FB.on) FB.boot(); else afterReady();
