@@ -22,7 +22,6 @@ const { chromium } = require('playwright'); const fs=require('fs');
   for(const p of [A,K]){ await p.fill('#fbPass','quan123'); await p.click('#fbForm button'); await p.waitForTimeout(500); }
   console.log('after login start visible:', await A.isVisible('#start'), 'config in store:', !!store.config.main);
   await A.click('[data-gosales=cs1]'); await K.click('[data-gosales=cs1]');
-  await A.click('#tapStart').catch(()=>{});
   await A.evaluate(()=>handleUtterance('bếp ơi hai cá rô chả tròn, một coca','wake')); await A.waitForTimeout(300);
   console.log('BẾP sees left:', await K.evaluate(()=>[...document.querySelectorAll('#colL .card')].map(c=>c.innerText.replace(/\s+/g,' '))));
   // kitchen marks done
@@ -37,12 +36,12 @@ const { chromium } = require('playwright'); const fs=require('fs');
   await K.evaluate(()=>{ S.menu.bowls[0].price=60000; DB.save(); }); await K.waitForTimeout(300);
   console.log('QUẦY sees new price:', await A.evaluate(()=>S.menu.bowls[0].price));
   // reload QUẦY: comes back to sales, data intact
-  await A.reload(); await A.waitForTimeout(800);
+  await A.reload(); await A.waitForTimeout(1500);
   console.log('after reload sales on:', await A.evaluate(()=>document.querySelector('#sales').classList.contains('on')), 'orders:', await A.evaluate(()=>S.orders.length), 'store orders:', Object.keys(store.orders).length);
   // stale cache protection: K pays order while A offline-ish; then A reloads
   await K.click(`#colR [data-ok="${id}"]`); await K.waitForTimeout(300);
   console.log('store status:', store.orders[id].status, '| QUẦY status:', await A.evaluate(id=>S.orders.find(o=>o.id===id).status,id));
-  await A.reload(); await A.waitForTimeout(800);
+  await A.reload(); await A.waitForTimeout(1500);
   console.log('after 2nd reload store status still:', store.orders[id].status);
   await b.close();
 })();
