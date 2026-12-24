@@ -701,14 +701,17 @@ var FB={on:!!FIREBASE_CONFIG,ready:false,db:null,auth:null,synced:{},cfgJSON:nul
       if(d.exists){ var j=d.data().json; if(j!==self.cfgJSON){ self.cfgJSON=j; self.applyCfg(JSON.parse(j)); DB.save(); rerender(); renderStart(); } }
       if(first){ first=false; self.ready=true; if(!d.exists) self.push(); else self.push(); done(); }
     },function(err){ console.warn(err); if(first){ first=false; toast('Không đọc được dữ liệu quán: '+(err&&err.code||''),'err'); done(); } });
+    // khóa Soniox dùng chung: chỉ máy đã đăng nhập tài khoản quán mới đọc được, không nằm trong code
+    this.unsubSx=this.db.collection('config').doc('soniox').onSnapshot(function(d){ if(!d.exists) return; var k=String(d.data().key||''); if(k!==sxKey() && (!k||SX_FMT.test(k))){ try{ k?localStorage.setItem(SX_KEYN,k):localStorage.removeItem(SX_KEYN); }catch(e){} SX.badUntil=0; applyEngine(); } },function(err){ console.warn(err); });
     var since=new Date(); since.setHours(0,0,0,0); since=since.getTime()-DAY;
     this.unsubOrd=this.db.collection('orders').where('createdAt','>=',since).onSnapshot({includeMetadataChanges:true},function(snap){
       self.online=!snap.metadata.fromCache; syncUI();
       self.applyOrders(snap);
     },function(err){ console.warn(err); self.online=false; syncUI(); });
   },
+  saveSx:function(k){ if(!this.db||!this.ready) return Promise.resolve(false); var b=this.db.batch(); b.set(this.db.collection('config').doc('soniox'),{key:k,updatedAt:Date.now()}); return b.commit().then(function(){ return true; }); },
   retryLater:function(acc){ var self=this; window.addEventListener('online',function once(){ window.removeEventListener('online',once); self.silentTried=false; self.auth.signInWithEmailAndPassword(acc.e,acc.p).catch(function(){}); }); },
-  stop:function(){ if(this.unsubCfg) this.unsubCfg(); if(this.unsubOrd) this.unsubOrd(); this.started=false; this.ready=false; },
+  stop:function(){ if(this.unsubCfg) this.unsubCfg(); if(this.unsubOrd) this.unsubOrd(); if(this.unsubSx) this.unsubSx(); this.started=false; this.ready=false; },
   applyOrders:function(snap){
     var self=this, ch=snap.docChanges(); if(!ch.length) return;
     var idx={}; S.orders.forEach(function(o,i){ idx[o.id]=i; });
@@ -1689,8 +1692,8 @@ function vkProgress(on,title,sub){
 }
 /* =====================================================================
    SONIOX — nhận diện trả phí qua mạng, được mớm sẵn menu của quán.
-   Chỉ gửi âm thanh lúc GIỮ NÚT (không nghe liên tục). Khóa API lưu riêng trên từng máy,
-   không đồng bộ, không nằm trong code. Lỗi mạng/khóa → tạm dùng bộ nhận diện của trình duyệt 1 phút.
+   Chỉ gửi âm thanh lúc GIỮ NÚT (không nghe liên tục). Khóa API nằm ở Firestore config/soniox
+   (phải đăng nhập tài khoản quán mới đọc được), KHÔNG BAO GIỜ để trong code. Lỗi mạng/khóa → tạm dùng bộ nhận diện của trình duyệt 1 phút.
    ===================================================================== */
 var SX_URL='wss://stt-rt.soniox.com/transcribe-websocket', SX_MODEL='stt-rt-v6', SX_KEYN='hn85_soniox_key', SX_FMT=/^[A-Za-z0-9._~-]{10,}$/;
 function sxKey(){ try{ return localStorage.getItem(SX_KEYN)||''; }catch(e){ return ''; } }
@@ -1763,6 +1766,14 @@ function SxSession(X,p){
     non=[]; (r.tokens||[]).forEach(function(t){ if(/^<\w+>$/.test(t.text)) return; (t.is_final?fin:non).push(t); });
     if(r.finished) finish(); else if(text()) liveText(text()); };
   ws.onclose=function(){ finish(open?'Mất kết nối Soniox':'Không kết nối được Soniox',60000); };
+}
+/* đổi bộ nhận diện ngay, không cần tải lại trang (khi khóa Soniox về từ Firebase) */
+function applyEngine(){
+  var n=voiceEngine(), T=n==='soniox'?SX:n==='vosk'?VK:SX.base;
+  if(V===T){ engTag(); return; }
+  if(V.ptt||hold){ setTimeout(applyEngine,1500); return; }
+  var was=V.wantWake; if(was) V.wake(false); if(V.closeMic) V.closeMic();
+  V=T; if(was && V.engine!=='soniox') V.wake(true); micUI();
 }
 function brName(){ return /iP(hone|ad|od)|Macintosh.*Safari/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? 'Safari' : 'trình duyệt'; }
 function engName(){ if(V.engine==='soniox') return V.usable()?'Soniox':brName(); return V.engine==='vosk'?'Vosk':brName(); }
@@ -2049,7 +2060,8 @@ else { document.addEventListener('touchstart',holdStart,{passive:false}); docume
 document.addEventListener('submit',function(e){ if(e.target.id!=='sxForm') return; e.preventDefault(); var k=$('#sxKeyIn').value.trim();
   if(!SX_FMT.test(k)){ toast('Khóa không đúng dạng — chép lại đủ khóa nhé','err'); return; }
   try{ localStorage.setItem(SX_KEYN,k); }catch(x){ toast('Trình duyệt không cho lưu khóa','err'); return; }
-  S.settings.voiceEngine='auto'; DB.save(); toast('Đã lưu khóa — đang chuyển sang Soniox…'); setTimeout(function(){ location.reload(); },900); });
+  S.settings.voiceEngine='auto'; DB.save();
+  FB.saveSx(k).then(function(ok){ toast(ok?'Đã lưu khóa cho mọi máy của quán':'Đã lưu khóa trên máy này (chưa kết nối dữ liệu quán)'); },function(){ toast('Mới lưu trên máy này — chưa đưa được lên dữ liệu quán','err'); }).then(function(){ SX.badUntil=0; applyEngine(); if($('#admin').classList.contains('on')) renderAdmin(); }); });
 document.addEventListener('contextmenu',function(e){ if(e.target.closest('[data-pen],#ptt')) e.preventDefault(); });
 /* =====================================================================
    ADMIN UI
@@ -2222,7 +2234,7 @@ function admSettings(){
   '<div style="margin-top:14px"><label class="switch"><input type="checkbox" data-act="demoToggle" '+(st.demo?'checked':'')+'> Chế độ demo — đơn mới không tính vào báo cáo</label></div></div>'+
   '<div class="panel"><h3>Chi nhánh</h3><div class="hint" style="margin-bottom:8px">Mỗi máy bán hàng thuộc một chi nhánh; đơn bán ra được ghi theo chi nhánh đó. Bấm địa chỉ trên cùng để chọn chi nhánh khi xem báo cáo.</div><form id="brForm"><table class="t menu-t"><tr><th>Tên</th><th>Địa chỉ</th><th style="text-align:center">Máy này</th><th></th></tr>'+S.branches.map(function(b){ return '<tr data-bid="'+b.id+'"><td style="width:24%"><input data-bf="name" value="'+esc(b.name)+'"></td><td><input data-bf="address" value="'+esc(b.address)+'" placeholder="Số nhà, đường, phường…"></td><td style="text-align:center"><input type="radio" name="devbr" value="'+b.id+'" '+(b.id===S.deviceBranch?'checked':'')+' style="width:20px;height:20px"></td><td>'+(S.branches.length>1?'<button type="button" class="xbtn" data-delbr="'+b.id+'">✕</button>':'')+'</td></tr>'; }).join('')+'</table><div class="row" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="addBranch">+ Thêm chi nhánh</button><button class="btn pri">Lưu chi nhánh</button></div></form></div>'+
   '<div class="panel"><h3>Nhận diện giọng nói</h3><div class="formrow"><label>Bộ nhận diện trên máy này<select class="inp" id="engSel" style="width:330px"><option value="auto"'+((st.voiceEngine||'auto')==='auto'?' selected':'')+'>Tự động (đang dùng: '+(voiceEngine()==='vosk'?'Vosk offline':voiceEngine()==='soniox'?'Soniox':'của trình duyệt')+')</option><option value="browser"'+(st.voiceEngine==='browser'?' selected':'')+(SR?'':' disabled')+'>Của trình duyệt (cần mạng, iPadOS 14.5+)</option><option value="vosk"'+(st.voiceEngine==='vosk'?' selected':'')+'>Vosk offline (chạy trên máy, máy cũ dùng được)</option><option value="soniox"'+(st.voiceEngine==='soniox'?' selected':'')+(SX.ok?'':' disabled')+'>Soniox (trả phí, cần mạng và khóa)</option></select></label><label>Gói tiếng Việt cho Vosk<select class="inp" id="voskSel" style="width:260px"><option value="lite"'+(st.voskFull?'':' selected')+'>Bản nhẹ 18MB — chỉ nghe từ trong menu</option><option value="full"'+(st.voskFull?' selected':'')+'>Bản đầy đủ 33MB — ghi đủ mọi từ</option></select></label></div><div class="hint">Vosk bản nhẹ ép mọi tiếng về từ có trong menu; bản đầy đủ ghi đúng những gì nghe được nhưng cần máy khỏe hơn. Lần đầu tải khoảng 40MB.'+(V.engine==='vosk'&&V.loadMs?' Lần nạp gần nhất: '+Math.round(V.loadMs/1000)+' giây.':'')+'</div></div>'+
-  '<div class="panel"><h3>Khóa Soniox trên máy này</h3><form id="sxForm"><div class="formrow"><label>'+(sxKey()?'Đã có khóa. Dán khóa mới nếu muốn thay':'Dán khóa API Soniox')+'<input class="inp" id="sxKeyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:330px"></label><button class="btn pri">Lưu khóa</button>'+(sxKey()?'<button type="button" class="btn" data-act="sxDel">Xóa khóa khỏi máy</button>':'')+'</div></form><div class="hint">Khóa chỉ lưu trên máy này, không đồng bộ sang máy khác. Có khóa thì chế độ “Tự động” dùng Soniox. Soniox chỉ nghe lúc giữ nút.</div></div>'+
+  '<div class="panel"><h3>Khóa Soniox (dùng chung mọi máy)</h3><form id="sxForm"><div class="formrow"><label>'+(sxKey()?'Đã có khóa. Dán khóa mới nếu muốn thay':'Dán khóa API Soniox')+'<input class="inp" id="sxKeyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:330px"></label><button class="btn pri">Lưu khóa</button>'+(sxKey()?'<button type="button" class="btn" data-act="sxDel">Xóa khóa khỏi mọi máy</button>':'')+'</div></form><div class="hint">Dán một lần, các máy đã đăng nhập tài khoản quán tự nhận. Khóa nằm trong dữ liệu Firebase của quán, không nằm trong code. Có khóa thì chế độ “Tự động” dùng Soniox. Soniox chỉ nghe lúc giữ nút.</div></div>'+
   '<div class="panel"><h3>Bảo mật</h3><button class="btn" data-act="changePw">Đổi mật khẩu Quản trị</button></div>'+
   '<div class="panel"><h3>Sao lưu / khôi phục</h3><div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn" data-act="backup">Tải file sao lưu (.json)</button><button class="btn" data-act="backupCopy">Sao chép dữ liệu</button><label class="btn" style="display:inline-block">Khôi phục từ file<input type="file" accept=".json,application/json" id="restoreFile" class="hide"></label></div><div class="hint" style="margin-top:6px">Khôi phục sẽ thay toàn bộ dữ liệu hiện tại. Bản chính thức sẽ sao lưu tự động qua Firebase.</div></div>'+
   '<div class="panel"><h3>Dữ liệu mẫu để xem thử báo cáo</h3><div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn ok" data-act="genSample">Nạp dữ liệu mẫu 45 ngày</button>'+(sampleN?'<button class="btn" data-act="delSample">Xóa dữ liệu mẫu ('+sampleN+' đơn)</button>':'')+'<button class="btn dan" data-act="factory">Xóa sạch toàn bộ</button></div><div class="hint" style="margin-top:6px">Dữ liệu mẫu do máy sinh ngẫu nhiên, không phải số liệu thật của quán.</div></div>'+
@@ -2365,7 +2377,7 @@ document.addEventListener('click',function(e){
     case 'pickSalesBranch': pickSalesBranch(); break;
     case 'hidden': hiddenDialog(); break;
     case 'today': todayReport(); break;
-    case 'sxDel': try{ localStorage.removeItem(SX_KEYN); }catch(x){} toast('Đã xóa khóa Soniox — đang tải lại app…'); setTimeout(function(){ location.reload(); },900); break;
+    case 'sxDel': FB.saveSx('').then(function(ok){ try{ localStorage.removeItem(SX_KEYN); }catch(x){} toast(ok||!FB.on?'Đã xóa khóa Soniox':'Mới xóa trên máy này — chưa kết nối dữ liệu quán'); applyEngine(); renderAdmin(); },function(){ toast('Chưa xóa được — kiểm tra mạng rồi thử lại','err'); }); break;
     case 'vkSkip': vkProgress(false); V.wantWake=false; micUI(); toast('Đã bỏ qua. Vẫn bán được bằng tay; vào Quản trị → Cài đặt để đổi bộ nhận diện.'); break;
 
     case 'logout': renderStart(); show('start'); break;
@@ -2426,7 +2438,7 @@ DB.load(); buildVocab();
 if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX;
 engTag();
 var __kiosk=null;
-var APP_VER='24/12 14:20';
+var APP_VER='24/12 14:35';
 $('#startNote').innerHTML='Phiên bản '+APP_VER+' · '+(S.pw.hash?'':'Mật khẩu Quản trị bản demo: <b>1234</b> (đổi ngay ở lần đăng nhập đầu) · ')+(V.ok?'Trình duyệt có nhận diện giọng nói':'Trình duyệt này không có nhận diện giọng nói — vẫn dùng được bằng ô gõ lệnh');
 markPhone();
 if(FB.on) FB.boot(); else afterReady();

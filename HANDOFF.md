@@ -154,7 +154,7 @@ Topping (giá mẫu): Chả tròn 10k, Chả dài 10k, Chả 10k, Cá rô 10k, C
 - Commit message kết thúc bằng dòng `Co-Authored-By` theo hướng dẫn hệ thống.
 - Chạy test: `cd dev-tests && node sync-2-ipad.test.js` (cần Playwright có sẵn trong môi trường).
 
-## 12. Cập nhật 24/12/2026 (phiên bản 24/12 14:20)
+## 12. Cập nhật 24/12/2026 (phiên bản 24/12 14:35)
 
 - **Không mất chữ:** chờ im 1,2–1,5s mới chốt; nói tiếp thì cập nhật chính đơn vừa lên (`reviseLast`); thả nút thì đợi chữ cuối tối đa 3s; phiên nghe bị ngắt thì nối tiếp (`ptt.acc`).
 - **Nguyên văn:** chữ hiện ra không còn bị sửa; đơn lưu `said` (câu gốc) và `miss` (cụm từ chưa hiểu, gạch chân đỏ trên thẻ).
@@ -162,3 +162,4 @@ Topping (giá mẫu): Chả tròn 10k, Chả dài 10k, Chả 10k, Cá rô 10k, C
 - **Vosk bản đầy đủ** nghe tự do; bản nhẹ khóa theo menu.
 - **`thu-soniox.html`**: trang thử Soniox (stt-rt-v6), không tạo đơn. Sinh từ `dev-tests/thu-soniox.src.html` bằng `dev-tests/build-thu-soniox.py`. Khóa API do người dùng dán, chỉ lưu trong trình duyệt; bản chính thức phải để khóa ở máy chủ trung gian.
 - **Soniox trong app chính** (`SX`, `SxSession`): chỉ nghe khi giữ nút; khóa ở localStorage `hn85_soniox_key` từng máy (Quản trị → Cài đặt); có khóa thì `auto` = Soniox. Nhãn `#engTag` trên nút nói; đơn lưu `eng`. Lỗi mạng → tạm dùng trình duyệt 1 phút, lỗi khóa/hết tiền → 10 phút.
+- **Khóa Soniox dùng chung:** Firestore `config/soniox` `{key}`; dán 1 lần ở Quản trị → Cài đặt, máy đã đăng nhập tự nhận (`FB.saveSx`, `applyEngine`). Repo công khai → không bao giờ commit khóa. Cần tắt đăng ký tài khoản mới trong Firebase Authentication, vì rules chỉ kiểm tra `request.auth != null`.
