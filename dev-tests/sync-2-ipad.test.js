@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const fs=require('fs');
         for(const pg of pages){ for(const o of req.ops){ await pg.evaluate(ch=>window.__fbDeliver(ch),{col:o.col,id:o.id,data:o.op==='set'?o.data:null}).catch(()=>{}); } } return true; }
     });
     await p.addInitScript({path:require('path').resolve(__dirname,'mockfb.js')});
-    await p.goto('file://'+require('path').resolve(__dirname,'../index.html')); pages.push(p); return p;
+    await ctx.route('https://app.test/**',r=>{ const f=require('path').join(__dirname,'..',new URL(r.request().url()).pathname.replace(/\/$/,'/index.html')); fs.existsSync(f)?r.fulfill({path:f}):r.fulfill({status:404,body:''}); }); await p.goto('https://app.test/'); /* file:// hay mất localStorage khi tải lại */ pages.push(p); return p;
   }
   const A=await mk('QUẦY'), K=await mk('BẾP');
   await A.waitForTimeout(300);
@@ -36,12 +36,12 @@ const { chromium } = require('playwright'); const fs=require('fs');
   await K.evaluate(()=>{ S.menu.bowls[0].price=60000; DB.save(); }); await K.waitForTimeout(300);
   console.log('QUẦY sees new price:', await A.evaluate(()=>S.menu.bowls[0].price));
   // reload QUẦY: comes back to sales, data intact
-  await A.reload(); await A.waitForTimeout(1500);
+  await A.reload(); await A.waitForFunction(()=>document.querySelector('#sales').classList.contains('on')&&S.orders.length>0,null,{timeout:15000}); await A.waitForTimeout(700);
   console.log('after reload sales on:', await A.evaluate(()=>document.querySelector('#sales').classList.contains('on')), 'orders:', await A.evaluate(()=>S.orders.length), 'store orders:', Object.keys(store.orders).length);
   // stale cache protection: K pays order while A offline-ish; then A reloads
   await K.click(`#colR [data-ok="${id}"]`); await K.waitForTimeout(300);
   console.log('store status:', store.orders[id].status, '| QUẦY status:', await A.evaluate(id=>S.orders.find(o=>o.id===id).status,id));
-  await A.reload(); await A.waitForTimeout(1500);
+  await A.reload(); await A.waitForFunction(()=>document.querySelector('#sales').classList.contains('on')&&S.orders.length>0,null,{timeout:15000}); await A.waitForTimeout(700);
   console.log('after 2nd reload store status still:', store.orders[id].status);
   await b.close();
 })();

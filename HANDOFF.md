@@ -1,3 +1,16 @@
+# ĐỌC TRƯỚC: từ 26/12/2026 app này dùng chung engine với Bắp Bờm
+
+> - **Engine nằm ở repo `heartofthepool/bapbom`** (tài liệu đầy đủ: `HANDOFF.md` bên đó: lên đơn, loa, Chấm công, Phiếu lương, Thu chi, QR nhân viên, in). KHÔNG sửa tay `index.html` ở repo này: sửa ở `bapbom`, rồi chạy `python3 dong-bo/dong-bo.py` (cần clone `bapbom` nằm cạnh repo này).
+> - **Phần riêng của quán** ở `dong-bo/`: `quan.js` (tên, menu + topping gốc, từ gọi, chi nhánh, Firebase, khóa localStorage) và `logo.svg`. `logo.png`, `favicon.png`, `icon-180.png` dựng từ logo này. Đổi `k`, `keyFb`, `salt` trong `SHOP` là mất dữ liệu và mật khẩu cũ.
+> - Menu, giá, topping thật nằm trong Firestore `config/main`, mã nguồn chỉ là bản gốc ban đầu.
+> - `loa.bin`: đoạn đọc riêng theo menu Hùng Nhàn (853 cụm). Hướng dẫn: `dev-tests/chup-huong-dan.js` rồi `dev-tests/tao-huong-dan.py`.
+> - **Chép từ Bắp Bờm** (`SHOP.copyFrom`, Chấm công lúc chưa có nhân viên): đọc `nhanvien`, `cc-*`, `anh-*` của Bắp Bờm, ghi sang đây, đánh dấu `nhanvien.demo`. Người demo không tính vào Thu chi; nút Xóa demo chỉ xóa đúng những người đó. Test: `chep-demo.test.js`.
+> - `nang-cap.test.js`: máy đang chạy bản cũ mở bản mới vẫn giữ menu, giá, mật khẩu, đơn.
+> - Chưa có: tên chủ quán để in dưới chỗ ký (`SHOP.owner` đang trống).
+> - Phần dưới là tài liệu bản cũ (trước 26/12), chỉ còn đúng về bối cảnh.
+
+---
+
 # BÀN GIAO DỰ ÁN — Web app gọi món bằng giọng nói "Bún cá cay Hùng Nhàn 85"
 
 > File này dùng để tiếp tục làm việc ở đoạn chat mới. Hãy gửi kèm file này (hoặc bảo Claude clone repo `heartofthepool/hung-nhan-85` và đọc `HANDOFF.md`).

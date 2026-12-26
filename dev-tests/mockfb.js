@@ -12,7 +12,9 @@ window.FIREBASE_CONFIG={projectId:'mock'};
     onSnapshot:function(a,b,c){ var cb=typeof a==='function'?a:b; var l={col:col,min:min,cb:cb}; L.push(l);
       window.__fbBackend({op:'list',col:col}).then(function(rows){ var ch=rows.filter(function(r){return min==null||r.data.createdAt>=min;}).map(function(r){return {type:'added',doc:docObj(r.id,r.data)};}); cb(snapOf(col,ch)); }); return function(){ L.splice(L.indexOf(l),1); }; },
     get:function(){ return window.__fbBackend({op:'list',col:col}).then(function(rows){ var ch=rows.filter(function(r){return min==null||r.data.createdAt>=min;}).map(function(r){return {type:'added',doc:docObj(r.id,r.data)};}); return snapOf(col,ch); }); } }; }
-  function ref(col,id){ return {_col:col,_id:id,get:function(){ return window.__fbBackend({op:'get',col:col,id:id}).then(function(d){ return docObj(id,d); }); },
+  function mg(a,b){ for(var k in b) a[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?mg(a[k]&&typeof a[k]==='object'?a[k]:{},b[k]):b[k]; return a; }
+  function ref(col,id){ return {_col:col,_id:id,
+    set:function(d,o){ d=JSON.parse(JSON.stringify(d)); return (o&&o.merge?window.__fbBackend({op:'get',col:col,id:id}):Promise.resolve(null)).then(function(old){ return window.__fbBackend({op:'batch',ops:[{op:'set',col:col,id:id,data:old?mg(old,d):d}]}); }); },get:function(){ return window.__fbBackend({op:'get',col:col,id:id}).then(function(d){ return docObj(id,d); }); },
     onSnapshot:function(cb){ var l={col:col,docId:id,cb:cb}; L.push(l); window.__fbBackend({op:'get',col:col,id:id}).then(function(d){ cb(docObj(id,d)); }); return function(){}; } }; }
   var db={enablePersistence:function(){return Promise.resolve();},
     collection:function(col){ return {doc:function(id){return ref(col,id);},where:function(f,op,v){return query(col,v);}}; },

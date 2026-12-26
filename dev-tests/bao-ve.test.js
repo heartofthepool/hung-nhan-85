@@ -1,0 +1,36 @@
+// Bảo vệ: 7h–18h, chỉ đi làm / nghỉ + lý do, không tính muộn, lương cố định 7.000.000, không phụ cấp
+const { chromium } = require('playwright'); const assert=require('assert');
+(async()=>{ const b=await chromium.launch(), errs=[], c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'}), p=await c.newPage(); p.on('pageerror',e=>{ errs.push(e.message); console.log('LỖI',e.message); });
+ await p.clock.setFixedTime(new Date('2026-12-25T18:00:00+07:00')); await p.addInitScript(()=>{ window.FIREBASE_CONFIG=null; }); await p.goto('file://'+require('path').resolve(__dirname,'../index.html')); await p.waitForTimeout(350);
+ await p.evaluate(()=>{ S.pw.mustChange=false; markAuth(); goCham('staff'); }); await p.waitForTimeout(150);
+ await p.click('[data-cc=add]'); await p.waitForTimeout(150); await p.fill('[name=nm]','Bác Hùng'); await p.click('.ccca [data-ca=c]'); await p.check('[name=isbv]'); assert(!await p.isVisible('.ccca'),'bảo vệ thì ẩn chọn ca'); await p.uncheck('[name=isbv]'); assert.equal(await p.getAttribute('.ccca [data-ca=c]','aria-pressed'),'true','bỏ tick trả lại ca cũ'); assert(await p.isVisible('[name=rate]')); await p.screenshot({path:'/tmp/bv0.png'}); await p.check('[name=isbv]'); await p.waitForTimeout(80); await p.screenshot({path:'/tmp/bv1.png'});
+ assert.equal(await p.inputValue('[name=bv]'),'7.000.000'); assert(!await p.isVisible('[name=rate]'),'ẩn lương giờ'); await p.click('form .btn.ok'); await p.waitForTimeout(200); await p.screenshot({path:'/tmp/bv2.png'});
+ const id=await p.evaluate(()=>Object.keys(CC.staff).find(i=>CC.staff[i].name==='Bác Hùng')); assert(id);
+ await p.evaluate(id=>{ const t={v:2,s:{a:'05:00',b:'13:00'},c:{a:'16:00',b:'21:00'}}; CC.staff.lan={name:'Lan',br:CC.staff[id].br,ca:'s',t,ss:'05:00',se:'13:00',rate:25000,ord:9}; CC.marks['2026-12']={lan:{}}; for(let d=1;d<=24;d++) CC.marks['2026-12'].lan['d'+pad(d)]=ccNew(CC.staff.lan); const K=CC.marks['2026-12'][id]={}; for(let d=1;d<=22;d++) K['d'+pad(d)]=ccNew(CC.staff[id],'bv'); ccLocalSave(); CC.tab='grid'; ccRender(); },id); await p.waitForTimeout(200);
+ const all=()=>p.evaluate(id=>{ const s=CC.staff[id]; s.id=id; const z=ccAll('2026-12',s); return [z.days,z.al.abs,z.total,z.lateN,z.al.sum]; },id);
+ assert.deepEqual(await all(),[22,2,7000000,0,0]);
+ // giữ ngày 23: nghỉ ốm + ghi chú
+ await p.evaluate(id=>ccEditDay(id,23),id); await p.waitForTimeout(150); await p.click('[data-w="Nghỉ ốm"]'); await p.fill('[name=wn]','sốt, đi viện'); await p.screenshot({path:'/tmp/bv3.png'}); await p.click('form .btn.ok'); await p.waitForTimeout(150);
+ assert.deepEqual(await p.evaluate(id=>ccWhy('2026-12',id,23),id),{t:'Nghỉ ốm',n:'sốt, đi viện'}); assert.deepEqual(await all(),[22,2,7000000,0,0],'nghỉ không trừ lương');
+ // ngày đang có công đổi sang nghỉ, rồi đổi lại
+ await p.evaluate(id=>ccEditDay(id,22),id); await p.click('[data-g="0"]'); await p.click('[data-w="Nghỉ phép"]'); await p.click('form .btn.ok'); assert.deepEqual(await all(),[21,3,7000000,0,0]);
+ await p.evaluate(id=>ccEditDay(id,22),id); await p.click('[data-g="1"]'); await p.click('form .btn.ok'); assert.deepEqual(await all(),[22,2,7000000,0,0]); assert.equal(await p.evaluate(id=>ccWhy('2026-12',id,22),id),null);
+ // chạm thật vào ô ngày 24 = đi làm; ô 23 (có lý do) mở bảng
+ const cell=d=>p.waitForSelector('[data-cc-cell="'+id+'|'+d+'"]');
+ const e24=(await cell(24)).asElement(); await e24.scrollIntoViewIfNeeded(); await p.waitForTimeout(100); await p.screenshot({path:'/tmp/bv4.png'}); await e24.click(); await p.waitForTimeout(150); assert.deepEqual(await all(),[23,1,7000000,0,0]);
+ await (await cell(23)).asElement().click(); await p.waitForTimeout(150); assert(await p.isVisible('[name=wn]')); await p.click('[data-close]');
+ // giữ tay thật mở bảng
+ await p.waitForTimeout(600); await (await cell(24)).scrollIntoViewIfNeeded(); const bx=await (await cell(24)).asElement().boundingBox(); await p.mouse.move(bx.x+bx.width/2,bx.y+bx.height/2); await p.mouse.down(); await p.waitForTimeout(100); await p.waitForTimeout(700); await p.screenshot({path:"/tmp/bvh.png"}); await p.mouse.up(); await p.waitForTimeout(150); assert(await p.isVisible('[data-g="1"]'),'giữ mở bảng'); await p.click('[data-close]');
+ // lưu lại qua tải trang
+ await p.reload(); await p.waitForTimeout(400); await p.evaluate(()=>{ S.pw.mustChange=false; markAuth(); goCham('slip'); }); await p.waitForTimeout(200); assert.deepEqual(await all(),[23,1,7000000,0,0]); assert.equal(await p.evaluate(id=>ccWhy('2026-12',id,23).n,id),'sốt, đi viện');
+ await p.evaluate(id=>{ CC.open=id; ccRender(); },id); const t=await p.innerText('#cham'); assert(!/bảo vệ/i.test(await p.innerText('.ccd')),'phiếu lương không ghi chữ bảo vệ'); for(const w of ['Lương cố định','7.000.000','sốt, đi viện']) assert(t.includes(w),w); assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)); await p.locator('text=sốt, đi viện').first().scrollIntoViewIfNeeded(); await p.screenshot({path:'/tmp/bv5.png'}); await p.evaluate(()=>ccPayDialog()); await p.waitForTimeout(100); await p.screenshot({path:'/tmp/bv6.png'}); await p.evaluate(()=>{ $('#modalRoot').innerHTML=''; });
+ // đổi từ bảo vệ sang ca sáng: công tháng này tính theo giờ, không bị 0đ
+ assert.equal(await p.evaluate(async id=>{ const keep=JSON.stringify([CC.staff[id],CC.marks['2026-12'][id]]); ccEditStaff(id); document.querySelector('[name=isbv]').click(); document.querySelector('[data-ca=s]').click(); document.querySelector('[name=rate]').value='20.000'; document.querySelector('form .btn.ok').click(); const s=CC.staff[id]; s.id=id; const r=ccAll('2026-12',s).pay; [CC.staff[id],CC.marks['2026-12'][id]]=JSON.parse(keep); CC.staff[id].id=id; ccLocalSave(); return r; },id),23*8*20000);
+ // nhân viên thường đã có công, tick Bảo vệ: áp dụng ngay cho tháng này, tháng trước giữ nguyên
+ assert.deepEqual(await p.evaluate(()=>{ const s=CC.staff.lan; s.id='lan'; CC.marks['2026-11']={lan:{d02:ccNew(s)}}; const a=ccAll('2026-11',s).total; ccEditStaff('lan'); document.querySelector('[name=isbv]').click(); document.querySelector('form .btn.ok').click(); const v=CC.staff.lan; v.id='lan'; const z=ccAll('2026-12',v); return [z.days,z.total,z.lateN,ccAll('2026-11',v).total===a]; }),[24,7000000,0,true]);
+ // tháng chưa có công: 0đ; đổi mức lương từ tháng này không đổi tháng trước
+ assert.equal(await p.evaluate(id=>{ return ccAll('2026-11',CC.staff[id]).total; },id),0);
+ // in
+ await p.setViewportSize({width:1024,height:768}); await p.evaluate(id=>ccPreview([id]),id); await p.waitForSelector('[data-pr=go]:not([disabled])'); await p.pdf({path:'/tmp/bv-phieu.pdf',preferCSSPageSize:true,printBackground:true}); const q=await p.innerText('#prt'); for(const w of ['7:00 – 18:00','7.000.000','sốt, đi viện','Bảy triệu đồng']) assert(q.includes(w),w); assert(!/bảo vệ/i.test(q),'phiếu in không ghi chữ bảo vệ'); assert(!/muộn/i.test(q),'phiếu không nhắc đi muộn'); await p.click('[data-pr=close]');
+ await p.evaluate(()=>{ CC.tab='slip'; ccRender(); }); await p.click('[data-cc=psum]'); await p.waitForTimeout(300); if(await p.$('#prt')) await p.pdf({path:'/tmp/bv-bang.pdf',preferCSSPageSize:true,printBackground:true});
+ console.log('ERR',errs); assert(!errs.length); await b.close(); })().catch(e=>{console.error('FAIL',e.message);process.exit(1);});

@@ -7,7 +7,7 @@ async function mk(url){ const c=await b.newContext({viewport:{width:430,height:9
  await p.addInitScript({path:path.resolve(__dirname,'mockfb.js')}); await p.goto(url||base); pages.push(p); await p.waitForTimeout(700); return p; }
 const on=p=>p.evaluate(()=>[...document.querySelectorAll('.screen.on')].map(x=>x.id).join());
 const A=await mk(); await A.fill('#fbEmail','q@h.vn'); await A.fill('#fbPass','quan123'); await A.click('#fbForm button'); await A.waitForTimeout(500);
-await A.evaluate(()=>{ show('admin'); admTab='settings'; renderAdmin(); window.__L=null; Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{ __L=t; return Promise.resolve(); }},configurable:true}); });
+await A.evaluate(()=>{ show('admin'); admTab='login'; renderAdmin(); window.__L=null; Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>{ __L=t; return Promise.resolve(); }},configurable:true}); });
 const link=async sel=>{ await A.click(sel); await A.waitForSelector('#nvCopy'); await A.click('#nvCopy'); await A.waitForTimeout(100); const u=await A.evaluate(()=>__L); return u; };
 const L=await link('[data-nvlink=cs2]'); console.log('dài link',L.length); require('fs').writeFileSync('/tmp/L',L); assert(!L.includes('quan123')); await A.waitForTimeout(300); await A.screenshot({path:'/tmp/qr.png'}); assert(await A.$('.qr svg')); await A.click('.modal [data-close]');
 const L2=await link('[data-nvlink=cs2]'); assert.equal(L2,L); await A.click('.modal [data-close]'); assert.equal(Object.keys(store.accts).length,1);

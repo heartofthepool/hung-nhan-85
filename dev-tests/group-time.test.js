@@ -10,6 +10,9 @@ console.log('>60:', await p.textContent('#heardRes'), 'orders', await p.evaluate
 await p.evaluate(()=>handleUtterance('bếp ơi 20 cá rô 10 đặc biệt bánh đa lúc 7 giờ 30','ptt'));
 console.log('confirm modal:', await p.evaluate(()=>document.querySelector('.modal h3')&&document.querySelector('.modal h3').textContent));
 await p.click('#bigOk'); await p.waitForTimeout(400);
+if(await p.evaluate(()=>S.orders.length!==2||S.orders.some(o=>o.group))) throw new Error('không nói đoàn mà vẫn thành đoàn');
+await p.evaluate(()=>handleUtterance('bếp ơi đoàn 20 cá rô 10 đặc biệt lúc 7 giờ 30','ptt')); await p.waitForTimeout(300);
+if(await p.evaluate(()=>S.orders.filter(o=>o.group).length)!==1) throw new Error('nói đoàn mà không thành đoàn');
 console.log('order list:', await p.evaluate(()=>[...document.querySelectorAll('#colL .card')].map(c=>c.className.includes('group')?'[GROUP] '+c.innerText.replace(/\s+/g,' '):c.innerText.replace(/\s+/g,' '))));
 await p.screenshot({path:'group.png'});
 const gid=await p.evaluate(()=>S.orders.find(o=>o.group).id);

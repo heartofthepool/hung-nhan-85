@@ -1,0 +1,13 @@
+// Có bản mới trên trang → tự tải lại khi rảnh; đang bấm/đang mở hộp thoại thì chờ; không lặp vô hạn
+const { chromium } = require('playwright'), http=require('http'), fs=require('fs'), path=require('path'), assert=require('assert');
+(async()=>{ const dir=path.resolve(__dirname,'..'), src=fs.readFileSync(dir+'/index.html','utf8'), cur=/var APP_VER='([^']+)'/.exec(src)[1];
+ const old=src.replace("var APP_VER='"+cur+"'","var APP_VER='BAN CU'"); let page=old, latest=src, loads=0;
+ const srv=http.createServer((q,r)=>{ const u=new URL(q.url,'http://x'); if(u.pathname!=='/'){ r.statusCode=404; return r.end(); } r.setHeader('content-type','text/html; charset=utf-8'); if(u.searchParams.has('_')) return r.end(latest); loads++; r.end(u.searchParams.has('v')?page==='stuck'?old:latest:old); }).listen(0); const url='http://localhost:'+srv.address().port+'/';
+ const b=await chromium.launch(), errs=[]; const open=async()=>{ const c=await b.newContext(), p=await c.newPage(); p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(()=>{window.FIREBASE_CONFIG=null;}); await p.goto(url); return p; }; const ver=p=>p.evaluate(()=>APP_VER);
+ let p=await open(); await p.evaluate(()=>{ enterSales('cs1'); S.orders=[]; handleUtterance('hai bún cá không','ptt'); DB.save(); chipBusy=false; }); await p.waitForTimeout(5000);
+ await p.evaluate(()=>{ chipBusy=false; updTry(); }).catch(()=>{}); await p.waitForTimeout(1500);
+ assert.equal(await ver(p),cur); assert(await p.evaluate(()=>document.querySelector('#sales').classList.contains('on'))); assert.equal(await p.evaluate(()=>S.orders.length),1); console.log('tự cập nhật, giữ màn hình + đơn: OK');
+ p=await open(); await p.evaluate(()=>{ enterSales('cs1'); UPD.last=Date.now(); }); await p.waitForTimeout(6000); assert.equal(await ver(p),'BAN CU'); await p.evaluate(()=>{ UPD.last=Date.now()-30000; modal('<h3>x</h3>'); updTry(); }); await p.waitForTimeout(700); assert.equal(await ver(p),'BAN CU'); await p.evaluate(()=>{ document.querySelector('#modalRoot').innerHTML=''; updTry(); }).catch(()=>{}); await p.waitForTimeout(1200); assert.equal(await ver(p),cur); console.log('đang dùng thì chờ, rảnh mới tải: OK');
+ p=await open(); await p.evaluate(()=>{ enterSales('cs1'); V.wantWake=true; UPD.last=Date.now()-60000; }); await p.waitForTimeout(7000); assert.equal(await ver(p),'BAN CU'); await p.click('#updBar'); await p.waitForTimeout(1200); assert.equal(await ver(p),cur); console.log('đang nghe rảnh tay: hiện nút, bấm mới tải: OK');
+ page='stuck'; loads=0; p=await open(); await p.waitForTimeout(12000); assert.equal(loads,2); console.log('không lặp: OK');
+ console.log('ERR',errs); assert(!errs.length); await b.close(); srv.close(); })().catch(e=>{console.error('FAIL',e.message);process.exit(1);});
