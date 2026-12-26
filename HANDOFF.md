@@ -1,5 +1,6 @@
 # ĐỌC TRƯỚC: từ 26/12/2026 app này dùng chung engine với Bắp Bờm
 
+> - **Trạng thái và việc tiếp theo của cả hai quán: đọc mục "BÀN GIAO 26/12/2026" đầu `HANDOFF.md` bên repo `bapbom`.**
 > - **Engine nằm ở repo `heartofthepool/bapbom`** (tài liệu đầy đủ: `HANDOFF.md` bên đó: lên đơn, loa, Chấm công, Phiếu lương, Thu chi, QR nhân viên, in). KHÔNG sửa tay `index.html` ở repo này: sửa ở `bapbom`, rồi chạy `python3 dong-bo/dong-bo.py` (cần clone `bapbom` nằm cạnh repo này).
 > - **Phần riêng của quán** ở `dong-bo/`: `quan.js` (tên, menu + topping gốc, từ gọi, chi nhánh, Firebase, khóa localStorage) và `logo.svg`. `logo.png`, `favicon.png`, `icon-180.png` dựng từ logo này. Đổi `k`, `keyFb`, `salt` trong `SHOP` là mất dữ liệu và mật khẩu cũ.
 > - Menu, giá, topping thật nằm trong Firestore `config/main`, mã nguồn chỉ là bản gốc ban đầu.

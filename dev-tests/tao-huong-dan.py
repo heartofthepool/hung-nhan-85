@@ -48,7 +48,7 @@ sec('quan-tri','Quản trị','Dành cho chủ quán: xem doanh thu, đổi menu
  '<h3>Giá ngày lễ, Tết</h3>',fig('qt-lich','Lịch đặc biệt',True),
  ul('Đặt tên, ngày bắt đầu, ngày kết thúc và cách tăng: thêm bao nhiêu nghìn, thêm phần trăm, hoặc giá riêng từng món.','Đến ngày app tự đổi giá, hết ngày tự về giá thường.'),
  rule('App có sẵn hai dòng ghi chữ “mẫu”, trong đó Tết Nguyên đán tăng 10.000đ mỗi bát. Không dùng thì bấm ✕ để xóa, kẻo tới ngày app tự tăng giá.'),
- '<h3>Cài đặt</h3>',note('Mã QR, link cho iPad và danh sách máy nhân viên nằm ở tab <b>Đăng nhập</b>.'),tb(['Mục','Để làm gì'],['Bán hàng','Số phút tự ẩn đơn, từ gọi “Bếp ơi”, chế độ demo'],['Chi nhánh','Tên, địa chỉ cơ sở. Địa chỉ này in trên phiếu lương'],['Nhận diện giọng nói','Chọn bộ nghe cho riêng máy đang mở. Nên để Tự động'],['Bảo mật','Đổi mật khẩu Quản trị'],['Sao lưu','Tải toàn bộ dữ liệu về máy, khôi phục từ file']),
+ '<h3>Cài đặt</h3>',note('Mã QR, link cho iPad và danh sách máy nhân viên nằm ở tab <b>Đăng nhập</b>.'),tb(['Mục','Để làm gì'],['Bán hàng','Số phút tự ẩn đơn, từ gọi “Bếp ơi”, chế độ demo'],['Chi nhánh','Tên, địa chỉ cơ sở. Địa chỉ này in trên phiếu lương'],['Nhận diện giọng nói','Chọn bộ nghe cho riêng máy đang mở. Nên để Tự động'],['Bảo mật','Đổi mật khẩu Quản trị'],['Sao lưu','Tải đơn hàng, menu và cài đặt về máy. <b>Chưa gồm</b> chấm công và thu chi']),
  rule('Khôi phục từ file sẽ <b>thay toàn bộ</b> dữ liệu hiện tại. “Xóa sạch toàn bộ” không lấy lại được.'))
 sec('cham-cong','Chấm công','Mỗi ô là một người trong một ngày. Bấm một cái là chấm, bấm giữ là sửa chi tiết.',
  fig('cc-luoi','Bảng chấm công',True),
