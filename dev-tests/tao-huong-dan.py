@@ -98,7 +98,7 @@ sec('hoi-nhanh','Hỏi nhanh','Những chỗ hay vướng.',*[f'<details><summar
  ('Nói “Bếp ơi” mà không lên đơn?','Xem mic đã bật chưa. Loa đang đọc đơn thì app tạm ngừng nghe, đợi đọc xong rồi nói. Quán ồn thì dùng nút giữ.'),
  ('Loa không kêu?','Kiểm tra nút Loa đang bật và âm lượng máy. Vừa mở app thì chạm màn hình một lần.'),
  ('Hai máy cùng nghe có bị hai đơn không?','App tự bỏ đơn trùng khi hai máy cùng nghe một câu. Nếu vẫn thấy thừa, vuốt thẻ sang phải để xóa.'),
- ('Mất mạng có bán được không?','Lên đơn, đánh dấu xong vẫn được, có mạng lại app tự đồng bộ. Nghe giọng nói cần mạng, trừ khi máy đang chọn bộ nghe Vosk offline. Chấm công và Thu chi thì nên đợi có mạng.'),
+ ('Mất mạng có bán được không?','Lên đơn, đánh dấu xong vẫn được, có mạng lại app tự đồng bộ. Nghe giọng nói cần mạng, trừ khi máy đang chọn bộ nghe Vosk offline hoặc tinyASR (Quản trị → Cài đặt). Chấm công và Thu chi thì nên đợi có mạng.'),
  ('Sao lương một bạn tự nhiên giảm?','Xem có ngày nào ghi “vắng” mà thật ra bạn đó có đi làm. Ngày vắng làm mất chuyên cần, từ 3 ngày thì giảm trách nhiệm. Chấm bù là lương tính lại ngay.'),
  ('Đổi ca cho nhân viên rồi mà ngày cũ vẫn ca cũ?','Đúng quy tắc. Mở lại bạn đó, tick ô “Đổi … ngày đang chấm ca khác” ở cuối bảng rồi Lưu.'),
  ('Bấm nhầm quán nghỉ?','Bấm giữ một ô trong ngày đó, bấm lại đúng nút vừa chọn. Công cũ hiện lại.'),

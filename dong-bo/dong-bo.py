@@ -20,6 +20,7 @@ m=re.findall(r'.{40}(?:bapbom|[bB]ắp|[bB]ờm).{20}',s); assert not m,m
 R('@@QUAN@@',rd('quan.js').strip()); R('@@LOGO@@',rd('logo.svg').strip())
 open(H+'/index.html','w',encoding='utf-8').write(s)
 for f in ('qrcode.js','vosk.js'): shutil.copyfile(B+'/'+f,H+'/'+f)
+for d in ('tinyasr','dev-tests/am'): shutil.copytree(B+'/'+d,H+'/'+d,dirs_exist_ok=True)   # bộ nghe tinyASR + tiếng mẫu cho test
 # bộ test dùng chung; các test theo menu/từ gọi riêng của Bắp Bờm thì bỏ
 SKIP={'nguyen-van.test.js','gia-tren-the.test.js','loa.test.js','loa-thu-san.test.js','nghe-nham.test.js','ranh-tay.test.js','khoa-don.test.js','don-doi.test.js'}
 for f in sorted(os.listdir(B+'/dev-tests')):

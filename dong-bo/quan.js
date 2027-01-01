@@ -9,6 +9,7 @@ var SHOP={
   drinks:/^(trà tắc|\$1 7up|7up|coca|pepsi|sting|fanta|bò húc|mirinda)$/,   // chỉ sửa tên về đồ uống quán có bán
   cay:true,                         // quán có topping Cay: "cá rô cay" giữ chữ cay
   loa:'loa.bin?v=1',
+  nghe:[['(?:bết|bép|bệp|bíp) ơi','bếp ơi']],   // từ gọi mà tinyASR hay nghe lệch
   copyFrom:{name:'Bắp Bờm',k:'bapbom',cfg:{
     apiKey: "AIzaSyCIVNZTcF-JnF6hgLniNyjTi1m9xe7F6uA",
     authDomain: "bapbom.firebaseapp.com",

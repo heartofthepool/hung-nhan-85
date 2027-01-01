@@ -8,3 +8,4 @@ The Developer of the ASR models is Alpha Cephei Inc (https://alphacephei.com/e).
 Copyright 2019 Alpha Cephei Inc. All Rights Reserved.
 
 - **qrcode-generator 2.0.4** (`qrcode.js`) — MIT, Kazuhiko Arase — vẽ mã QR cho link nhân viên.
+- **tinyasr** (`tinyasr/*.wasm`, `tinyasr/vi.tzf.gz`) — https://github.com/dkaraush/tinyasr, Apache License 2.0 (xem `tinyasr/LICENSE`), bản c2e03f2 ngày 29/12/2026. Mô hình học chủ yếu từ YODAS v3 (ESPnet, CC BY 3.0). `tinyasr/silero_vad.onnx.gz` là Silero VAD (MIT). `tinyasr/nghe.js` là code của app.

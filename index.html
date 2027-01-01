@@ -419,8 +419,8 @@ table.ov tr.sub td:first-child{padding-left:28px;color:#b8c0cc}
 .micchip.msg{border-radius:16px}
 @media (max-width:760px){ .pttlive{font-size:20px} }
 .engtag{position:absolute;right:12px;top:9px;font:700 12px/1 -apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.4px;padding:5px 9px;border-radius:99px;background:rgba(42,26,5,.16);color:#2a1a05;white-space:nowrap;pointer-events:none}
-.engtag:empty{display:none}.engtag.sx{background:#12633a;color:#fff}.engtag.warn{background:#a32d33;color:#fff}
-.ptt.listening .engtag:not(.sx):not(.warn){background:#3a4658;color:#fff}
+.engtag:empty{display:none}.engtag.sx{background:#12633a;color:#fff}.engtag.warn{background:#a32d33;color:#fff}.engtag.ta,.engtag.in.ta{background:#1a4fa3;color:#fff}
+.ptt.listening .engtag:not(.sx):not(.ta):not(.warn){background:#3a4658;color:#fff}
 .engtag.in{position:static;display:inline-block;font-size:10px;padding:3px 6px;font-style:normal;vertical-align:1px;background:#d5dbe5;color:#33404f}.engtag.in.sx{background:#12633a;color:#fff}
 .qr{width:min(260px,70vw);margin:0 auto 10px;background:#fff;border-radius:12px;padding:6px}.qr svg{display:block;width:100%;height:auto}
 .ln .pr{font-weight:800;color:#b45309;white-space:nowrap}
@@ -754,6 +754,7 @@ var SHOP={
   drinks:/^(trà tắc|\$1 7up|7up|coca|pepsi|sting|fanta|bò húc|mirinda)$/,   // chỉ sửa tên về đồ uống quán có bán
   cay:true,                         // quán có topping Cay: "cá rô cay" giữ chữ cay
   loa:'loa.bin?v=1',
+  nghe:[['(?:bết|bép|bệp|bíp) ơi','bếp ơi']],   // từ gọi mà tinyASR hay nghe lệch
   copyFrom:{name:'Bắp Bờm',k:'bapbom',cfg:{
     apiKey: "AIzaSyCIVNZTcF-JnF6hgLniNyjTi1m9xe7F6uA",
     authDomain: "bapbom.firebaseapp.com",
@@ -1254,7 +1255,7 @@ function spkTick(){
   SPK.q.shift(); var o=S.orders.filter(function(x){ return x.id===it.id; })[0]; if(!o || o.deletedAt || o.status!=='pending'){ if(SPK.q.length) setTimeout(spkTick,0); return; }
   SPK.cur=it; spkSay(sayParts(o,it.edit),true);
 }
-function spkSession(t){ try{ if(navigator.audioSession && !(V.stream||(SX&&SX.stream)||(VK&&VK.stream))) navigator.audioSession.type=t; }catch(e){} }   // iOS: đang mở mic thì loa bị nhỏ đi
+function spkSession(t){ try{ if(navigator.audioSession && !(V.stream||(SX&&SX.stream)||(TA&&TA.stream)||(VK&&VK.stream))) navigator.audioSession.type=t; }catch(e){} }   // iOS: đang mở mic thì loa bị nhỏ đi
 function spkSay(P,ding){
   SPK.on=true; spkUI(); var B=V.vad?null:V, stopping=false;
   if(B && B.running && B.stop && B.engine!=='vosk'){ clearTimeout(B.timer); B.timer=null; B.fire=null; B.stop(); stopping=true; }
@@ -2134,7 +2135,7 @@ function setSaid(o,raw,a){ o.said=String(raw||''); o.eng=lastEng||engName(); if(
 function saidHTML(o){
   if(!o.said) return ''; var ws=o.said.split(/\s+/), ks=ws.map(norm), m={};
   (o.miss||[]).forEach(function(ph){ var q=ph.split(' '); for(var i=0;i+q.length<=ks.length;i++) if(!m[i] && q.every(function(w,j){ return ks[i+j]===w; })){ q.forEach(function(w,j){ m[i+j]=1; }); break; } });
-  return '<div class="said">“'+ws.map(function(w,i){ return m[i]?'<u>'+esc(w)+'</u>':esc(w); }).join(' ')+'”'+(o.eng?' <span class="engtag in'+(o.eng==='Soniox'?' sx':'')+'">'+esc(o.eng.toUpperCase())+'</span>':'')+'</div>';
+  return '<div class="said">“'+ws.map(function(w,i){ return m[i]?'<u>'+esc(w)+'</u>':esc(w); }).join(' ')+'”'+(o.eng?' <span class="engtag in'+(o.eng==='Soniox'?' sx':o.eng==='tinyASR'?' ta':'')+'">'+esc(o.eng.toUpperCase())+'</span>':'')+'</div>';
 }
 /* người nói nói tiếp (hoặc trình duyệt sửa lại câu) sau khi đơn vừa lên → cập nhật chính đơn đó */
 function reviseLast(cands){
@@ -2438,7 +2439,7 @@ function vkProgress(on,title,sub){
    ===================================================================== */
 var SX_URL='wss://stt-rt.soniox.com/transcribe-websocket', SX_MODEL='stt-rt-v6', SX_KEYN=SHOP.k+'_soniox_key', SX_FMT=/^[A-Za-z0-9._~-]{10,}$/;
 function sxKey(){ try{ return localStorage.getItem(SX_KEYN)||''; }catch(e){ return ''; } }
-var SX={engine:'soniox',base:V,ok:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.WebSocket),
+var SX={engine:'soniox',label:'Soniox',base:V,has:function(){ return !!sxKey(); },mk:function(p){ return new SxSession(this,p); },noHas:'Chưa có khóa Soniox — vào Quản trị → Cài đặt để dán khóa',ok:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.WebSocket),
   running:false,wantWake:false,blocked:false,ptt:null,ses:null,act:null,badUntil:0,stream:null,src:null,node:null,pre:[],preN:0,
   context:function(){
     var T={}, add=function(x){ x=String(x||'').trim().toLowerCase(); if(x && x.length<60) T[x]=1; };
@@ -2482,9 +2483,9 @@ var SX={engine:'soniox',base:V,ok:!!(navigator.mediaDevices&&navigator.mediaDevi
     if(z){ if(!z.auto) return; if(r>thr*.7) this.lastV=n; if(n-this.lastV>1100 || n-z.t0>20000) z.end(); return; }
     this.hot=r>thr?this.hot+1:Math.max(0,this.hot-1);
     if(this.hot>=3 && this.usable() && $('#sales').classList.contains('on')){ this.hot=0; this.lastV=n; this.lastUse=n; var self=this;
-      this.ses=new SxSession(this,{auto:true,released:false,onDone:function(c){ self.heard(c[0]||''); }}); }
+      this.ses=this.mk({auto:true,released:false,onDone:function(c){ self.heard(c[0]||''); }}); }
   },
-  heard:function(t){ if(!t || !this.wantWake) return; lastEng='Soniox'; setTimeout(function(){ lastEng=''; });
+  heard:function(t){ if(!t || !this.wantWake) return; lastEng=this.label; setTimeout(function(){ lastEng=''; });
     var ws=prep(t).split(' '), w=findWake(ws);
     if(w && w.strict && ws.slice(w.end).every(function(x){ return !x || /^(ơi|ạ|à|nhé|nha|này|em|cho)$/.test(x); })){ this.armed=Date.now()+8000; beep(true); chipMsg(SHOP.me+' nghe đây, mời gọi món…','live',8000); return; } // gọi "Bếp ơi" rồi ngừng: câu kế tiếp trong 8 giây khỏi gọi lại
     if(!w && Date.now()<this.armed){ this.armed=0; handleUtterance([SHOP.call+' '+t],'wake'); return; }
@@ -2517,8 +2518,8 @@ var SX={engine:'soniox',base:V,ok:!!(navigator.mediaDevices&&navigator.mediaDevi
     if(this.ses){ var old=this.ses; this.ses=null; old.abort(); }
     this.ptt=p;
     if(!this.usable() && this.base.ok){ this.closeMic(); this.act=this.base; this.base.pttStart(function(c){ self.act=null; if(self.ptt===p) self.ptt=null; engTag(); onDone(c); }); return; }
-    if(!sxKey()){ this.ptt=null; setTimeout(function(){ overlay(false); toast('Chưa có khóa Soniox — vào Quản trị → Cài đặt để dán khóa','err'); }); return; }
-    this.openMic().then(function(){ if(self.ptt!==p) return; if(p.released){ self.ptt=null; overlay(false); toast('Đã bật mic — giữ nút rồi nói lại'); return; } self.ses=new SxSession(self,p); },
+    if(!this.has()){ this.ptt=null; setTimeout(function(){ overlay(false); toast(self.noHas,'err'); }); return; }
+    this.openMic().then(function(){ if(self.ptt!==p) return; if(p.released){ self.ptt=null; overlay(false); toast('Đã bật mic — giữ nút rồi nói lại'); return; } self.ses=self.mk(p); },
       function(e){ if(self.ptt===p) self.ptt=null; overlay(false); if(e&&e.name==='NotAllowedError'){ self.blocked=true; micUI(); toast('Micro đang bị chặn — cho phép micro rồi bấm nút Mic ở trên','err'); } else toast('Không mở được micro','err'); });
   },
   pttEnd:function(){ if(this.act){ this.act.pttEnd(); return; } var p=this.ptt; if(!p||p.released) return; p.released=true; if(this.ses) this.ses.end(); },
@@ -2565,20 +2566,68 @@ function SxSession(X,p){
   attempt();
 }
 setInterval(function(){ try{ SX.tick(); }catch(e){} },3000);
+/* =====================================================================
+   TINYASR — nghe ngay trên máy, không cần mạng, không tốn tiền (máy đời mới: iOS 16.4+, Chrome, Edge).
+   Mic, giữ nút, rảnh tay dùng chung với SX; chỉ khác chỗ nghe: luồng phụ tinyasr/nghe.js. Gói ~40MB tải một lần rồi nằm trong máy.
+   Đang tải hoặc lỗi thì tạm dùng bộ của trình duyệt. Chọn ở Quản trị → Cài đặt, từng máy một, không tự bật.
+   ===================================================================== */
+var TA=Object.assign({},SX,{engine:'tiny',label:'tinyASR',w:null,ready:false,loading:false,loadP:null,pct:0,loadMs:0,lastMs:0,tryAt:0,seq:0,
+  ok:(function(){ try{ return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.Worker&&window.DecompressionStream&&window.WebAssembly&&WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))); }catch(e){ return false; } })(),
+  has:function(){ return this.ready; }, noHas:'Đang tải tinyASR, chờ chút rồi nói lại',
+  usable:function(){ return this.ready && Date.now()>=this.badUntil; },
+  mk:function(p){ return new TaSession(this,p); },
+  hint:function(){ return this.context().terms.join(', '); },
+  drop:function(){}, connect:null, take:null,
+  tick:function(){ if(V!==this) return; if(!this.ready && !this.loadP && Date.now()>this.tryAt && !document.hidden) this.load().catch(function(){});
+    if(this.wantWake && !this.stream && !this.act && !this.blocked && !document.hidden) this.openMic().then(function(){ micUI(); },function(){}); },
+  load:function(){ var self=this; if(this.loadP) return this.loadP; this.loading=true; this.pct=0; engTag();
+    return this.loadP=new Promise(function(res,rej){ var w; function bad(m){ self.down(); self.tryAt=Date.now()+60000; if(V===self) toast('Không nạp được tinyASR: '+m,'err'); micUI(); rej(new Error(m)); }
+      try{ w=self.w=new Worker('tinyasr/nghe.js?v=1'); }catch(e){ bad(String(e&&e.message||e)); return; }
+      w.onerror=function(e){ if(e.preventDefault) e.preventDefault(); bad(e.message||'luồng nghe bị dừng'); };
+      w.onmessage=function(ev){ var m=ev.data; if(m.t==='tai'){ self.pct=m.pct; engTag(); } else if(m.t==='san'){ self.loading=false; self.ready=true; self.loadMs=m.ms; try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} micUI(); res(); }
+        else if(m.t==='loi'&&!self.ready) bad(m.loi); else if(self.ses&&self.ses.msg) self.ses.msg(m); };
+      w.postMessage({t:'init',ctx:self.hint()}); }); },
+  down:function(){ if(this.w){ this.w.onmessage=this.w.onerror=null; this.w.terminate(); } this.w=null; this.ready=this.loading=false; this.loadP=null; },
+  regrammar:function(){ if(this.ready) this.w.postMessage({t:'ctx',ctx:this.hint()}); }
+});
+/* tinyASR hay nghe lệch vài từ gần âm của quán; chỉ sửa cho bộ này, đúng ngữ cảnh gọi món */
+var TA_FIX=(function(){ var N='(một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)', B='(^|\\s)', E='(?=\\s|$)', r=function(a,b){ return [new RegExp(B+a+E,'g'),'$1'+b]; }, k=function(a,sau,b){ return [new RegExp(B+a+' (?=(?:'+sau+')(?:\\s|$))','g'),'$1'+b+' ']; }; return [
+  r('bản số','bàn số'), r('tràổi','trà ổi'), r('bánh (?:đá|đà|đả)','bánh đa'), k('(?:trà|chà|chải|trại|chạn|trả)','lăng|lanh|lăn|cua|tròn','chả'), r('chả (?:lanh|lăn)','chả lăng'),
+  r('(?:rồi|dồi|giồi) (?:sụn|sụ|sụp|sun)','dồi sụn'), r('nòng cá','lòng cá'), r('cá lỏng','cá lòng'), r('(?:cà|ca|cá) (?:rô|dô|dâu|rụng)','cá rô'), r('ca (thu|bò|bống)','cá $2'), r('cá thôi','cá thu'), r('(bún|đa) cá bốn','$2 cá bống'), r('cá (?:cây|canh)','cá cay'),
+  r('(?:thật|thập) (?:cẩm|cận|cộng|trầm|cầm|phần)','thập cẩm'), r('không (?:rào|giao|dao|ra)','không rau'), r('(?:như|nhiều) (?:rau|ra|rào|dao|giao)','nhiều rau'), r('chai (?:sinh|xinh|tinh)','chai sting'), r('cả lòng','cá lòng'), r('caro','cá rô'), r('(?:chả|chà) (tắc|đào|ổi|đá)','trà $2'), r('nâu đã','nâu đá'), k('cá bỏ','thêm','cá bò'), r('không (?:hẳn|thành|hàng)','không hành'), r('ít (?:bốn|vốn)','ít bún'), r('trà (?:việt|biển|biệt) (?:quất|khuất)','trà việt quất'), r('đầu đá','nâu đá'),
+  k('b(?:à|á|ả)','bánh|bún|bát|bốn','ba'), k('(?:nằm|nắm)','bánh|bún|bát|bốn','năm'), k('(?:hay|hãy|khai)','bún|bánh|bát|bốn|lon|chai|cốc|trà|cam|nâu|đen|cà','hai'),
+  k(N+' (?:bốn|bùn|bống|vốn)','cá|thập|đặc|chả|lòng|dồi','$2 bún') ].concat((SHOP.nghe||[]).map(function(x){ return r(x[0],x[1]); })); })();
+function taFix(t){ t=norm(t).replace(/(^|\s)b(?:à|ả|ạ)n số(?=\s)/g,'$1bàn số').replace(/(^|\s)(bàn (?:số )?\S+) (?=\S)/g,'$1$2 | '); TA_FIX.forEach(function(x){ t=t.replace(x[0],x[1]); }); return t.replace(/ \| /g,' ').replace(/\s+/g,' ').trim(); }   // '|' chặn sau số bàn: "bàn số hai bốn cá thu" là bàn 2, bốn bát
+function TaSession(X,p){
+  var self=this, id=++X.seq, W=X.w, peak=0, got=0, tx='', ended=false, done=false, wait=0, live=true, dog=null, cap;
+  this.rec=true; this.auto=!!p.auto; this.t0=Date.now();
+  function send(b){ if(wait>4) live=false; wait++; W.postMessage({t:'am',id:id,x:b,live:live}); }   // máy yếu không theo kịp thì thôi hiện chữ trực tiếp, chỉ nghe lúc chốt
+  function close(){ done=true; self.rec=false; clearTimeout(cap); clearTimeout(dog); if(X.ses===self) X.ses=null; if(X.ptt===p) X.ptt=null; X.lastUse=Date.now(); }
+  function finish(err,t){ if(done) return; close(); if(t){ p.onDone([t]); return; } if(self.auto) return;
+    if(!got||peak<0.002){ X.closeMic(); if(!got){ try{ AC.close(); }catch(e){} AC=null; } overlay(false); feedback('(không có tiếng)',NO('Micro không có tiếng — giữ nút nói lại giúp')); return; }
+    if(!err){ p.onDone([]); return; } overlay(false); feedback('(chưa nghe được)',NO(err+' — nói lại giúp')); }
+  this.msg=function(m){ if(done||m.id!==id) return; if(m.t==='tam'){ wait--; if(m.tx&&!ended){ var t=taFix(m.tx); if(self.auto) LIVE={t:t,at:Date.now()}; liveText(t); } } else if(m.t==='xong'){ X.lastMs=m.ms; finish('',taFix(m.tx)); } else if(m.t==='loi'){ finish('tinyASR lỗi: '+m.loi); X.fail('',5000); } };
+  this.push=function(b,pk){ got+=b.length; if(pk>peak) peak=pk; send(b); };
+  this.abort=function(){ if(done) return; W.postMessage({t:'bo',id:id}); close(); };
+  this.end=function(){ if(ended) return; ended=true; setTimeout(function(){ if(done) return; self.rec=false; W.postMessage({t:'het',id:id}); dog=setTimeout(function(){ if(done) return; finish('tinyASR nghe quá lâu'); X.down(); X.tick(); engTag(); },20000); },300); };
+  cap=setTimeout(function(){ if(!ended){ p.released=true; self.end(); } },60000);
+  W.postMessage({t:'bat',id:id}); X.pre.forEach(send); X.pre=[]; X.preN=0;
+}
+setInterval(function(){ try{ TA.tick(); }catch(e){} },1500);
 /* đổi bộ nhận diện ngay, không cần tải lại trang (khi khóa Soniox về từ Firebase) */
 function applyEngine(){
-  var n=voiceEngine(), T=n==='soniox'?SX:n==='vosk'?VK:SX.base;
+  var n=voiceEngine(), T=n==='soniox'?SX:n==='tiny'?TA:n==='vosk'?VK:SX.base;
   if(V===T){ engTag(); return; }
   if(V.ptt||hold){ setTimeout(applyEngine,1500); return; }
   var was=V.wantWake; if(was) V.wake(false); if(V.closeMic) V.closeMic();
   V=T; if(was) V.wake(true); micUI();
 }
 function brName(){ return /iP(hone|ad|od)|Macintosh.*Safari/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? 'Safari' : 'trình duyệt'; }
-function engName(){ if(V.engine==='soniox') return V.usable()?'Soniox':brName(); return V.engine==='vosk'?'Vosk':brName(); }
+function engName(){ if(V.engine==='soniox') return V.usable()?'Soniox':brName(); if(V.engine==='tiny') return V.usable()?'tinyASR':brName(); return V.engine==='vosk'?'Vosk':brName(); }
 /* nhãn trên nút GIỮ ĐỂ NÓI: đang dùng bộ nhận diện nào */
-function engTag(){ var e=$('#engTag'); if(!e) return; var sx=V.engine==='soniox', on=sx&&V.usable();
+function engTag(){ var e=$('#engTag'); if(!e) return; if(V.engine==='tiny'){ var u=V.usable(); e.className='engtag '+(u?'ta':'warn'); e.textContent=u?'TINYASR':(V.base.ok?'TẠM: '+(brName()==='Safari'?'SAFARI':'WEB'):'TINYASR')+(V.loading?' · TẢI '+V.pct+'%':''); return; } var sx=V.engine==='soniox', on=sx&&V.usable();
   e.className='engtag'+(on?' sx':sx?' warn':''); e.textContent=on?'SONIOX':sx?(sxKey()?'TẠM: ':'THIẾU KHÓA: ')+(brName()==='Safari'?'SAFARI':'WEB'):engName().toUpperCase(); }
-function voiceEngine(){ var e=S.settings.voiceEngine||'auto'; if(e==='auto') return sxKey()&&SX.ok?'soniox':SR?'browser':'vosk'; return e; }
+function voiceEngine(){ var e=S.settings.voiceEngine||'auto'; if(e==='tiny'&&!TA.ok) e='auto'; if(e==='auto') return sxKey()&&SX.ok?'soniox':SR?'browser':'vosk'; return e; }
 function micUI(){
   var c=$('#micchip'), tx=$('#micText'); if(!c) return;
   engTag();
@@ -3749,7 +3798,7 @@ function admSettings(){
   '<div class="hint">Đơn tự ẩn được tính là đã thanh toán và có nhãn “tự ẩn” trong báo cáo. Từ kích hoạt nên dài 2–3 âm tiết, ít gặp trong câu nói thường.</div></form>'+
   '<div style="margin-top:14px"><label class="switch"><input type="checkbox" data-act="demoToggle" '+(st.demo?'checked':'')+'> Chế độ demo — đơn mới không tính vào báo cáo</label></div></div>'+
   '<div class="panel"><h3>Chi nhánh</h3><div class="hint" style="margin-bottom:8px">Mỗi máy bán hàng thuộc một chi nhánh; đơn bán ra được ghi theo chi nhánh đó. Bấm địa chỉ trên cùng để chọn chi nhánh khi xem báo cáo.</div><form id="brForm"><table class="t menu-t"><tr><th>Tên</th><th>Địa chỉ</th><th style="text-align:center">Máy này</th><th></th></tr>'+S.branches.map(function(b){ return '<tr data-bid="'+b.id+'"><td style="width:24%"><input data-bf="name" value="'+esc(b.name)+'"></td><td><input data-bf="address" value="'+esc(b.address)+'" placeholder="Số nhà, đường, phường…"></td><td style="text-align:center"><input type="radio" name="devbr" value="'+b.id+'" '+(b.id===S.deviceBranch?'checked':'')+' style="width:20px;height:20px"></td><td>'+(S.branches.length>1?'<button type="button" class="xbtn" data-delbr="'+b.id+'">✕</button>':'')+'</td></tr>'; }).join('')+'</table><div class="row" style="justify-content:flex-start"><button type="button" class="btn sm" data-act="addBranch">+ Thêm chi nhánh</button><button class="btn pri">Lưu chi nhánh</button></div></form></div>'+
-  '<div class="panel"><h3>Nhận diện giọng nói</h3><div class="formrow"><label>Bộ nhận diện trên máy này<select class="inp" id="engSel" style="width:330px"><option value="auto"'+((st.voiceEngine||'auto')==='auto'?' selected':'')+'>Tự động (đang dùng: '+(voiceEngine()==='vosk'?'Vosk offline':voiceEngine()==='soniox'?'Soniox':'của trình duyệt')+')</option><option value="browser"'+(st.voiceEngine==='browser'?' selected':'')+(SR?'':' disabled')+'>Của trình duyệt (cần mạng, iPadOS 14.5+)</option><option value="vosk"'+(st.voiceEngine==='vosk'?' selected':'')+'>Vosk offline (chạy trên máy, máy cũ dùng được)</option><option value="soniox"'+(st.voiceEngine==='soniox'?' selected':'')+(SX.ok?'':' disabled')+'>Soniox (trả phí, cần mạng và khóa)</option></select></label><label>Gói tiếng Việt cho Vosk<select class="inp" id="voskSel" style="width:260px"><option value="lite"'+(st.voskFull?'':' selected')+'>Bản nhẹ 18MB — chỉ nghe từ trong menu</option><option value="full"'+(st.voskFull?' selected':'')+'>Bản đầy đủ 33MB — ghi đủ mọi từ</option></select></label></div><div class="hint">Vosk bản nhẹ ép mọi tiếng về từ có trong menu; bản đầy đủ ghi đúng những gì nghe được nhưng cần máy khỏe hơn. Lần đầu tải khoảng 40MB.'+(V.engine==='vosk'&&V.loadMs?' Lần nạp gần nhất: '+Math.round(V.loadMs/1000)+' giây.':'')+'</div></div>'+
+  '<div class="panel"><h3>Nhận diện giọng nói</h3><div class="formrow"><label>Bộ nhận diện trên máy này<select class="inp" id="engSel" style="width:330px"><option value="auto"'+((st.voiceEngine||'auto')==='auto'?' selected':'')+'>Tự động (đang dùng: '+(voiceEngine()==='vosk'?'Vosk offline':voiceEngine()==='soniox'?'Soniox':'của trình duyệt')+')</option><option value="browser"'+(st.voiceEngine==='browser'?' selected':'')+(SR?'':' disabled')+'>Của trình duyệt (cần mạng, iPadOS 14.5+)</option><option value="vosk"'+(st.voiceEngine==='vosk'?' selected':'')+'>Vosk offline (chạy trên máy, máy cũ dùng được)</option><option value="soniox"'+(st.voiceEngine==='soniox'?' selected':'')+(SX.ok?'':' disabled')+'>Soniox (trả phí, cần mạng và khóa)</option><option value="tiny"'+(st.voiceEngine==='tiny'?' selected':'')+(TA.ok?'':' disabled')+'>tinyASR thử nghiệm (chạy trên máy, không cần mạng)</option></select></label><label>Gói tiếng Việt cho Vosk<select class="inp" id="voskSel" style="width:260px"><option value="lite"'+(st.voskFull?'':' selected')+'>Bản nhẹ 18MB — chỉ nghe từ trong menu</option><option value="full"'+(st.voskFull?' selected':'')+'>Bản đầy đủ 33MB — ghi đủ mọi từ</option></select></label></div><div class="hint">Vosk bản nhẹ ép mọi tiếng về từ có trong menu; bản đầy đủ ghi đúng những gì nghe được nhưng cần máy khỏe hơn. Lần đầu tải khoảng 40MB.<br><b>tinyASR</b>: nghe ngay trên máy, miễn phí, lần đầu tải khoảng 40MB. Cần iPhone, iPad từ iOS 16.4 hoặc Chrome, Edge mới. Nút nói hiện nhãn <b>TINYASR</b> là đang dùng bộ này; <b>TẠM</b> là đang tải hoặc lỗi nên dùng tạm bộ của trình duyệt.'+(TA.ok?'':' Máy này không chạy được tinyASR.')+(V.engine==='tiny'&&TA.ready?' Nạp mất '+(TA.loadMs/1000).toFixed(1)+' giây'+(TA.lastMs?', câu gần nhất nghe trong '+(TA.lastMs/1000).toFixed(1)+' giây':'')+'.':'')+(V.engine==='vosk'&&V.loadMs?' Lần nạp gần nhất: '+Math.round(V.loadMs/1000)+' giây.':'')+'</div></div>'+
   '<div class="panel"><h3>Khóa Soniox (dùng chung mọi máy)</h3><form id="sxForm"><div class="formrow"><label>'+(sxKey()?'Đã có khóa. Dán khóa mới nếu muốn thay':'Dán khóa API Soniox')+'<input class="inp" id="sxKeyIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:330px"></label><button class="btn pri">Lưu khóa</button>'+(sxKey()?'<button type="button" class="btn" data-act="sxDel">Xóa khóa khỏi mọi máy</button>':'')+'</div></form><div class="hint">Dán một lần, các máy đã đăng nhập tài khoản quán tự nhận. Khóa nằm trong dữ liệu Firebase của quán, không nằm trong code. Có khóa thì chế độ “Tự động” dùng Soniox. Ở chế độ rảnh tay, máy chỉ gửi âm thanh lên Soniox khi có tiếng nói.</div></div>'+
   '<div class="panel"><h3>Bảo mật</h3><button class="btn" data-act="changePw">Đổi mật khẩu Quản trị</button></div>'+
   '<div class="panel"><h3>Sao lưu / khôi phục</h3><div class="row" style="justify-content:flex-start;margin-top:0"><button class="btn" data-act="backup">Tải file sao lưu (.json)</button><button class="btn" data-act="backupCopy">Sao chép dữ liệu</button><label class="btn" style="display:inline-block">Khôi phục từ file<input type="file" accept=".json,application/json" id="restoreFile" class="hide"></label></div><div class="hint" style="margin-top:6px">Khôi phục sẽ thay toàn bộ dữ liệu hiện tại. Bản chính thức sẽ sao lưu tự động qua Firebase.</div></div>'+
@@ -4204,10 +4253,10 @@ document.addEventListener('change',function(e){
   window.addEventListener('resize',function(){ if($('#sales').classList.contains('on')) renderSales(); });
 })();
 DB.load(); useStaffLink(); opBoot(); buildVocab();
-if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX;
+if(voiceEngine()==='vosk') V=VK; else if(voiceEngine()==='soniox') V=SX; else if(voiceEngine()==='tiny'){ V=TA; setTimeout(function(){ TA.tick(); },300); }
 engTag();
 var __kiosk=null;
-var APP_VER='28/12 18:00 · Hùng Nhàn 85';
+var APP_VER='01/01 20:00 · Hùng Nhàn 85';
 $('#startNote').innerHTML='Phiên bản '+APP_VER+' · '+(S.pw.hash||devKind()==='tablet'?'':'Mật khẩu Quản trị bản demo: <b>1234</b> (đổi ngay ở lần đăng nhập đầu) · ')+(V.ok?'Trình duyệt có nhận diện giọng nói':'Trình duyệt này không có nhận diện giọng nói — vẫn dùng được bằng ô gõ lệnh');
 markPhone();
 if(FB.on) FB.boot(); else afterReady();
